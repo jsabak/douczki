@@ -4,7 +4,15 @@ Douczki pomagają chórzystom ćwiczyć swoje partie z plików MuseScore. Aplika
 
 **[Instrukcja dla chórzysty](INSTRUKCJA.md)** · **[Decyzje techniczne](docs/dr/DR-001-browser.md)** · **[Kontrola jakości](docs/dr/DR-003-quality.md)**
 
-## Run from source
+## Windows desktop
+
+Run `release/Douczki.exe` directly or extract `release/Douczki-Windows-x64.zip`. Only the EXE and the system WebView2 Runtime are needed to run it. Drag a MuseScore file onto the EXE to open it at startup. The EXE is unsigned. The desktop application opens no server port.
+
+To build on Windows x64, install Node.js 24.2 or later, Windows PowerShell 5.1 and Visual Studio 2022 Build Tools with Desktop development with C++ and the Windows SDK. Run `npm ci`, then `npm run desktop`. The build verifies the pinned Microsoft WebView2 SDK package, links the static loader and embeds the web build. The first build needs NuGet access. The SDK cache is in `.local/native`.
+
+Run `npm run test:desktop` on a Windows desktop after building the EXE. It copies only the EXE to an empty folder, uses an isolated WebView2 profile, a temporary local automation port and synthetic microphone input. Set PSALM_145 to exercise startup file handling. The normal EXE uses no automation switches. See [DR-006](docs/dr/DR-006-windows.md).
+
+## Run the web version from source
 
 Use Node.js 24.2 or later and npm. Run these commands in the repository root.
 

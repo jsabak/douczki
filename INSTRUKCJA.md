@@ -1,6 +1,16 @@
 # Douczki · Twoja próba chóru
 
-## Pierwsze uruchomienie
+## Windows 10 lub 11, wersja 64-bitowa x64
+
+Jeśli masz plik **Douczki.exe**, kliknij go dwukrotnie. Jeśli masz **Douczki-Windows-x64.zip**, najpierw rozpakuj paczkę. Do ćwiczenia wystarczy sam plik EXE. Program działa we własnym oknie, bez serwera, konta, Node.js i dostępu do internetu.
+
+Kliknij **Otwórz utwór**. Możesz też przeciągnąć plik MuseScore do okna aplikacji lub bezpośrednio na ikonę **Douczki.exe**. Po próbie po prostu zamknij okno. Program nie zapisuje postępów.
+
+Douczki korzystają z systemowego składnika Microsoft Edge WebView2 Runtime. Jeżeli program zgłosi jego brak, pobierz [WebView2 Runtime od Microsoftu](https://developer.microsoft.com/microsoft-edge/webview2/), zainstaluj go i ponownie uruchom Douczki. Przy pierwszym użyciu mikrofonu okno zgody może pokazać nazwę `douczki.invalid`. To wewnętrzna nazwa tej aplikacji. Jeśli mikrofon jest zablokowany, sprawdź dostęp dla aplikacji klasycznych w ustawieniach prywatności Windows.
+
+Ta wersja pliku EXE nie ma podpisu cyfrowego. Windows może wyświetlić ostrzeżenie o nieznanym wydawcy. Korzystaj z kopii pochodzącej z zaufanego źródła.
+
+## Wersja przeglądarkowa
 
 Jeśli masz link od prowadzącego, otwórz go w przeglądarce. Nie potrzebujesz konta.
 
@@ -27,7 +37,7 @@ Kliknięcie nuty przenosi do tego miejsca. Przyciski po bokach odtwarzania zmien
 
 ## Jak sprawdzić intonację
 
-Załóż słuchawki, najlepiej przewodowe. Mikrofon może pomylić dźwięk głośników z Twoim głosem. Włącz **Ćwicz śpiew**, uruchom odtwarzanie i zezwól przeglądarce na dostęp do mikrofonu.
+Załóż słuchawki, najlepiej przewodowe. Mikrofon może pomylić dźwięk głośników z Twoim głosem. Włącz **Ćwicz śpiew**, uruchom odtwarzanie i zezwól na dostęp do mikrofonu.
 
 Przed wejściem usłyszysz pierwszy dźwięk swojej partii przez pełny takt. Metronom odliczy go w ustawionym tempie, np. cztery ćwierćnuty w 4/4 albo sześć ósemek w 6/8. Podczas odliczania możesz spróbować zaśpiewać podany dźwięk bez oceny. Po ostatnim uderzeniu poczekaj do końca taktu i wejdź zgodnie z nutami. Jeśli na początku są pauzy, odczekaj je. Jeśli cały fragment jest dla Twojego głosu pauzą, usłyszysz sam metronom na przygotowanie.
 
