@@ -181,7 +181,7 @@ async function microphone(page: Page) {
       sine.connect(dest);
       sine.start();
       await ctx.resume();
-      Object.assign(window, { track: dest.stream.getAudioTracks()[0] });
+      Object.assign(window, { track: dest.stream.getAudioTracks()[0], sine });
       return dest.stream;
     };
   });
@@ -343,6 +343,131 @@ test('independent tabs keep separate scores, parts and tempos', async ({ context
   await expect(page.locator('#title')).toHaveText('Poranek');
   await expect(page.locator('#bpm')).toHaveText('80');
   await expect(page.locator('#parts button').first()).toHaveAttribute('aria-pressed', 'true');
+});
+
+const chord = (pitch: number) =>
+  '<Chord><durationType>quarter</durationType><Note><pitch>' + pitch + '</pitch></Note></Chord>';
+const fixture = (...bars: string[]) =>
+  '<museScore><Score><Staff>' +
+  bars.map((b) => '<Measure len="1/4"><voice>' + b + '</voice></Measure>').join('') +
+  '</Staff></Score></museScore>';
+const ending = (n: string, size: number) =>
+  '<Spanner type="Volta"><Volta><endings>' +
+  n +
+  '</endings></Volta><next><location><measures>' +
+  size +
+  '</measures></location></next></Spanner>';
+const marker = (name: string) => '<Marker><label>' + name + '</label></Marker>';
+test('MSCZ signs control the cursor, seek, step, written clicks and loop boundaries', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await open(
+    page,
+    fixture(
+      chord(60),
+      '<startRepeat/>' + marker('segno') + chord(62),
+      ending('1,2', 2) + chord(64),
+      chord(65) + '<endRepeat>3</endRepeat>',
+      ending('3', 1) + chord(67),
+      marker('coda') + chord(69),
+      '<Jump><jumpTo>segno</jumpTo><playUntil>coda</playUntil><continueAt>codab</continueAt></Jump>' +
+        chord(71),
+      marker('codab') + chord(72),
+    ),
+  );
+  const seek = page.locator('#seek');
+  await expect(seek).toHaveAttribute('max', '15');
+  await expect(page.locator('.note')).toHaveCount(8);
+  await expect(page.locator('.direction').filter({ hasText: 'D.S. al Coda' })).toHaveCount(1);
+  await seek.fill('7');
+  await expect(page.locator('#bar')).toHaveText('Takt 2 z 8 · wykonanie 3/4');
+  await page.locator('#next').click();
+  await expect(page.locator('.current title')).toHaveText('G4');
+  await seek.fill('11');
+  await page.locator('#more').click();
+  await expect(page.locator('.current title')).toHaveText('D4');
+  await page.locator('.current .music').first().click();
+  expect(await position(page)).toBe(11);
+  await page.locator('#prev').click();
+  await expect(page.locator('.current title')).toHaveText('H4');
+  await seek.fill('14');
+  await expect(page.locator('.current title')).toHaveText('C5');
+  await page.locator('#follow').uncheck();
+  await expect(seek).toHaveAttribute('max', '8');
+  expect(await position(page)).toBe(7);
+  await page.locator('#follow').check();
+  await chooseLoop(page, 2, 5);
+  await expect(seek).toHaveAttribute('min', '1');
+  await expect(seek).toHaveAttribute('max', '9');
+  await chooseLoop(page, 3, 5);
+  await expect(seek).toHaveAttribute('max', '5');
+  await expect(page.locator('#bar')).toHaveText('Takt 3 z 8');
+  await page.locator('#loop').click();
+  await expect(seek).toHaveAttribute('max', '15');
+});
+
+test('plain text D.C. al Fine, unresolved markers and measure copies', async ({ page }) => {
+  await page.goto('/');
+  await open(
+    page,
+    fixture(
+      '<StaffText><text>Fine</text></StaffText>' + chord(60),
+      chord(62) + '<SystemText><text>D.C. al Fine</text></SystemText>',
+      chord(64),
+      chord(65),
+    ),
+    false,
+  );
+  await expect(page.locator('#warnings')).toContainText('na podstawie tekstu');
+  await expect(page.locator('#seek')).toHaveAttribute('max', '3');
+  await page.locator('#seek').fill('3');
+  await expect(page.locator('#bar')).toContainText('Takt 1 z 4');
+  await open(page, fixture(chord(60), '<Jump><jumpTo>missing</jumpTo></Jump>' + chord(62)));
+  await expect(page.locator('#warnings')).toContainText('Skok został pominięty');
+  await open(
+    page,
+    fixture(
+      chord(60),
+      chord(62),
+      '<MeasureRepeat><subtype>2</subtype></MeasureRepeat>',
+      '',
+      '<MeasureRepeat/>',
+    ),
+  );
+  await expect(page.locator('#directions')).toBeHidden();
+  await expect(page.locator('.note title')).toHaveText(['C4', 'D4', 'C4', 'D4', 'D4']);
+});
+
+test('a repeated single note gets a fresh grade without a second count-in', async ({ page }) => {
+  await microphone(page);
+  await page.goto('/');
+  await open(
+    page,
+    fixture(
+      '<TimeSig><sigN>1</sigN><sigD>4</sigD></TimeSig><startRepeat/>' +
+        chord(69) +
+        '<endRepeat>2</endRepeat>',
+    ),
+  );
+  await expect(page.locator('#seek')).toHaveAttribute('max', '2');
+  await page.locator('#tempo').fill('60');
+  await page.locator('#mute').click();
+  await page.locator('#mic').click();
+  await page.locator('#play').click();
+  await expect(page.locator('#count-in')).toBeVisible();
+  await expect(page.locator('.note')).toHaveAttribute('data-result', 'good');
+  await page.evaluate(() => {
+    const sine = (window as unknown as { sine: OscillatorNode }).sine;
+    const bar = document.querySelector('#bar')!;
+    new MutationObserver(() => {
+      if (bar.textContent?.includes('2/2')) sine.frequency.value = 392;
+    }).observe(bar, { childList: true });
+  });
+  await expect(page.locator('.note')).toHaveAttribute('data-result', 'low');
+  await expect(page.locator('#bar')).toContainText('2/2');
+  await expect(page.locator('#count-in')).toBeHidden();
+  await expect.poll(() => position(page)).toBe(2);
 });
 
 test('optional personal score smoke test', async ({ page }) => {

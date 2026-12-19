@@ -52,6 +52,10 @@
             </button>
           </div>
         </div>
+        <div id="directions" hidden>
+          <label><input id="follow" type="checkbox" checked /> Powtórki i skoki</label>
+          <span id="length"></span>
+        </div>
         <div id="warnings" hidden></div>
         <div id="count-in" hidden>
           <i data-lucide="metronome"></i><span id="guide-tone"></span><strong id="pulse"></strong>
@@ -242,8 +246,14 @@
             także w trakcie śpiewania. Kliknij wartość BPM, aby wrócić do tempa utworu.
           </li>
           <li>
+            <strong>Śledź powtórki i skoki.</strong> Kursor wraca zgodnie ze znakami w nutach.
+            Licznik 2/3 przy numerze taktu oznacza drugie z trzech wykonań. Wyłącz „Powtórki i
+            skoki” nad nutami, aby grać po kolei.
+          </li>
+          <li>
             <strong>Powtarzaj fragment.</strong> Kliknij „Pętla” nad nutami, wpisz numery taktów i
             wybierz „Włącz pętlę”. Ustaw ten sam numer w obu polach, żeby powtarzać jeden takt.
+            Działają tylko powtórki i skoki mieszczące się w zaznaczonym fragmencie.
           </li>
           <li>
             <strong>Załóż słuchawki.</strong> Włącz „Ćwicz śpiew” i uruchom odtwarzanie. Zezwól na

@@ -72,9 +72,16 @@ try {
   await page.locator('#file').setInputFiles({
     name: 'głosy.mscx',
     mimeType: 'application/xml',
-    buffer: Buffer.from(example.replace('Poranek', 'Próba lokalna')),
+    buffer: Buffer.from(
+      example
+        .replace('Poranek', 'Próba lokalna')
+        .replace('<Measure>', '<Measure><startRepeat/><endRepeat>2</endRepeat>'),
+    ),
   });
   await expect(page.locator('#title')).toHaveText('Próba lokalna');
+  await expect(page.locator('#seek')).toHaveAttribute('max', '36');
+  await page.locator('#next').click();
+  await expect(page.locator('#bar')).toHaveText('Takt 1 z 8 · wykonanie 2/2');
   await page.locator('#fragment').click();
   await page.locator('#first').fill('2');
   await page.locator('#last').fill('2');
@@ -98,7 +105,7 @@ try {
   ).toBe(true);
   expect(await readdir(folder)).toEqual(['Douczki.exe']);
   console.log(
-    'PASS: standalone EXE, offline resources, score import, loop, piano and synthetic microphone',
+    'PASS: standalone EXE, offline resources, score import, repeats, loop, piano and synthetic microphone',
   );
 } finally {
   await browser?.close();

@@ -28,7 +28,16 @@ import {
   Eraser,
 } from 'lucide';
 import { example } from './example.ts';
-import { parseScore, unpack, atBeat, pitchName, MAX_BYTES, type Score } from './score.ts';
+import {
+  parseScore,
+  unpack,
+  atBeat,
+  pitchName,
+  MAX_BYTES,
+  type Score,
+  type Note,
+} from './score.ts';
+import { performanceScore } from './navigation.ts';
 import { Player, region, type Mix } from './player.ts';
 import { Microphone, deviation, verdict, median } from './pitch.ts';
 import { Sheet } from './notation.ts';
@@ -89,6 +98,7 @@ function notify(message: string) {
 const player = new Player();
 const mic = new Microphone();
 let score = parseScore(example);
+let playback = score;
 let selected = 0,
   mix: Mix = 'lead',
   zoom = 1,
@@ -99,7 +109,7 @@ let request = 0,
   lastPaint = -1,
   lastRead = -1,
   starting = false;
-const sheet = new Sheet(el('sheet'), score, seek);
+const sheet = new Sheet(el('sheet'), score, seekWritten);
 const modes = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-mix]'));
 const guide = el<HTMLDialogElement>('guide');
 const editor = el<HTMLDialogElement>('loop-editor');
@@ -107,10 +117,10 @@ let first = 1,
   last = score.bars.length,
   resumeAfterEdit = false;
 const labels = { good: 'Czysto', low: 'Za nisko', high: 'Za wysoko' };
-let measuring = -1,
+let measuring: Note | undefined,
   values: number[] = [];
 function resetReading() {
-  measuring = -1;
+  measuring = undefined;
   values = [];
   setText('target', '');
   setText('result', '');
@@ -153,14 +163,14 @@ function practiceUI() {
   updateMix();
 }
 function grade(beat: number) {
-  const note = atBeat(score.tracks[selected], beat);
+  const note = atBeat(playback.tracks[selected], beat);
   if (!note?.tones.length) {
     resetReading();
     setText('target', 'Pauza');
     return;
   }
-  if (measuring !== note.id) {
-    measuring = note.id;
+  if (measuring !== note) {
+    measuring = note;
     sheet.unmark(note.id);
     values = [];
     setText('target', note.tones.map((t) => pitchName(t.midi)).join(' / '));
@@ -187,10 +197,16 @@ function grade(beat: number) {
 function clock(seconds: number) {
   return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
 }
+function writtenPosition(beat: number) {
+  const bar = atBeat(playback.bars, beat) ?? playback.bars.at(-1)!;
+  const written = score.bars[bar.index];
+  const end = player.loop || written.end < score.duration ? written.end - 1e-7 : written.end;
+  return { bar, point: Math.min(end, written.start + (beat - bar.start)) };
+}
 function draw(force = false) {
   const beat = player.position;
   const loop = player.loop;
-  const point = loop ? Math.min(beat, loop.end - 1e-7) : beat;
+  const { bar, point } = writtenPosition(beat);
   const count = player.countIn;
   el('count-in').hidden = !count;
   if (count) {
@@ -202,11 +218,11 @@ function draw(force = false) {
   }
   sheet.follow(point, force);
   range('seek', beat);
-  const bar = atBeat(score.bars, point) ?? score.bars.at(-1)!;
-  setText('bar', 'Takt ' + (bar.index + 1) + ' z ' + score.bars.length);
+  const visit = bar.visits && bar.visits > 1 ? ' · wykonanie ' + bar.visit + '/' + bar.visits : '';
+  setText('bar', 'Takt ' + (bar.index + 1) + ' z ' + score.bars.length + visit);
   const from = loop?.start ?? 0;
   setText('elapsed', clock(((beat - from) * 60) / tempo));
-  setText('duration', clock((((loop?.end ?? score.duration) - from) * 60) / tempo));
+  setText('duration', clock(((playback.duration - from) * 60) / tempo));
   input('seek').setAttribute(
     'aria-valuetext',
     el('bar').textContent! + ', ' + el('elapsed').textContent,
@@ -221,7 +237,7 @@ function tick(time: number) {
   if (
     mic.active &&
     !player.countIn &&
-    player.position < (player.loop?.end ?? score.duration) &&
+    player.position < playback.duration &&
     time - lastRead >= 28
   ) {
     grade(player.position);
@@ -256,7 +272,7 @@ async function start() {
       if (!opened || request !== token) return;
     }
     starting = false;
-    if (player.position >= score.duration && practice) clear();
+    if (player.position >= playback.duration && practice) clear();
     resetReading();
     player.play(practice);
     practiceUI();
@@ -281,18 +297,34 @@ function seek(beat: number) {
       return;
     }
     if (beat >= player.loop.end - 1e-6) beat = player.loop.start;
-  } else if (beat >= score.duration && (player.playing || starting)) pause();
+  } else if (beat >= playback.duration && (player.playing || starting)) pause();
   player.seek(beat);
   resetReading();
   draw(true);
 }
+function seekWritten(point: number) {
+  const written = atBeat(score.bars, point + 1e-6);
+  if (!written) return;
+  const here = player.position;
+  const visits = playback.bars.filter((b) => b.index === written.index);
+  if (!visits.length) {
+    notify(
+      player.loop
+        ? 'Wybrany takt jest poza pętlą. Zmień zakres lub wyłącz pętlę.'
+        : 'Odtwarzanie omija ten takt. Wyłącz powtórki i skoki, aby go usłyszeć.',
+    );
+    return;
+  }
+  const visit =
+    atBeat(visits, here) ??
+    visits.reduce((a, b) => (Math.abs(a.start - here) <= Math.abs(b.start - here) ? a : b));
+  seek(visit.start + Math.max(0, point - written.start));
+}
 function step(direction: number) {
-  const current = atBeat(score.bars, player.position)?.index ?? score.bars.length;
-  const next = Math.max(
-    player.loop ? first - 1 : 0,
-    Math.min(player.loop ? last - 1 : score.bars.length - 1, current + direction),
-  );
-  seek(score.bars[next].start);
+  const bars = playback.bars;
+  const current = atBeat(bars, player.position);
+  const index = current ? bars.indexOf(current) : bars.length;
+  seek(bars[Math.max(0, Math.min(bars.length - 1, index + direction))].start);
 }
 function setTempo(value: number) {
   tempo = value;
@@ -302,25 +334,27 @@ function setTempo(value: number) {
   draw();
 }
 function layout() {
-  sheet.layout(zoom, player.position);
+  sheet.layout(zoom, writtenPosition(player.position).point);
   setText('scale', Math.round(zoom * 100) + '%');
   el<HTMLButtonElement>('more').disabled = zoom >= 1.6;
   el<HTMLButtonElement>('less').disabled = zoom <= 0.7;
 }
 function load(next: Score) {
+  const planned = performanceScore(next);
   if (el('sheet').childElementCount) pause();
   score = next;
+  playback = planned;
   selected = 0;
   zoom = 1;
   practice = false;
-  player.load(score);
+  player.load(playback);
   sheet.load(score);
   setText('title', score.title);
   el('title').title = score.title;
   document.title = score.title + ' · Douczki';
   setText('composer', score.composer);
-  el('warnings').hidden = !score.warnings.length;
-  setText('warnings', score.warnings.join(' '));
+  input('follow').checked = true;
+  el('directions').hidden = !score.bars.some(({ direction: d }) => d?.times || d?.jump);
   first = 1;
   last = score.bars.length;
   input('first').max = input('last').max = String(last);
@@ -453,7 +487,10 @@ click('next', () => step(1));
 function syncLoop() {
   const loop = player.loop;
   input('seek').min = String(loop?.start ?? 0);
-  input('seek').max = String(loop?.end ?? score.duration);
+  input('seek').max = String(playback.duration);
+  el('warnings').hidden = !playback.warnings.length;
+  setText('warnings', playback.warnings.join(' '));
+  setText('length', 'Taktów do odtworzenia: ' + playback.bars.length);
   const label = first === last ? String(first) : first + '–' + last;
   el('loop').setAttribute('aria-pressed', String(!!loop));
   const action = loop ? 'Wyłącz pętlę' : 'Powtarzaj takty ' + label;
@@ -463,12 +500,36 @@ function syncLoop() {
   setText('fragment-label', loop ? 'Pętla ' + label : 'Pętla');
   sheet.highlightLoop(loop ? { first, last } : undefined);
 }
-function setRepeat(enabled: boolean) {
-  player.setLoop(enabled ? region(score, first, last) : undefined);
+function setRepeat(enabled: boolean, from = first, to = last) {
+  const follow = input('follow').checked;
+  let next: Score;
+  try {
+    if (enabled) region(score, from, to);
+    next = enabled
+      ? performanceScore(score, follow, from - 1, to - 1)
+      : performanceScore(score, follow);
+  } catch (error) {
+    notify(error instanceof Error ? error.message : 'Nie można odtworzyć fragmentu.');
+    return false;
+  }
+  const { bar, point } = writtenPosition(player.position);
+  const same =
+    next.bars.find((b) => b.index === bar.index && b.visit === bar.visit) ??
+    next.bars.find((b) => b.index === bar.index);
+  first = from;
+  last = to;
+  playback = next;
+  const start = next.bars[0].start;
+  const position = enabled || !same ? start : same.start + (point - score.bars[bar.index].start);
+  player.setSequence(next, position, enabled ? { start, end: next.duration } : undefined);
   resetReading();
   syncLoop();
   draw(true);
+  return true;
 }
+input('follow').onchange = () => {
+  if (!setRepeat(!!player.loop)) input('follow').checked = !input('follow').checked;
+};
 click('loop', () => setRepeat(!player.loop));
 function fillEditor(start: number, end: number) {
   input('first').value = String(start);
@@ -485,9 +546,9 @@ click('fragment', () => {
 });
 click('cancel-loop', () => editor.close());
 click('whole', () => fillEditor(1, score.bars.length));
-function applyLoop(enabled: boolean) {
+function applyLoop(enabled: boolean, from = first, to = last) {
   editor.close();
-  setRepeat(enabled);
+  setRepeat(enabled, from, to);
   if (resumeAfterEdit) void start();
 }
 click('no-loop', () => applyLoop(false));
@@ -501,9 +562,7 @@ for (const id of ['first', 'last'])
   };
 el('loop-form').onsubmit = (e) => {
   e.preventDefault();
-  first = input('first').valueAsNumber;
-  last = input('last').valueAsNumber;
-  applyLoop(true);
+  applyLoop(true, input('first').valueAsNumber, input('last').valueAsNumber);
 };
 click('mic', () => {
   const resume = player.playing;
@@ -535,6 +594,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (
     e.code === 'Space' &&
+    e.target !== input('follow') &&
     (!(e.target instanceof HTMLButtonElement) ||
       !e.target.matches(':focus-visible') ||
       e.target.id === 'play')

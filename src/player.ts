@@ -137,11 +137,14 @@ export class Player {
   get loop() {
     return this.repeat;
   }
-  setLoop(range?: Region) {
+  setSequence(score: Score, position: number, range?: Region) {
     const resume = this.playing;
     this.pause();
+    this.score = score;
+    this.duration = score.duration;
+    this.timeline = sounds(score);
     this.repeat = range;
-    if (range) this.stoppedAt = range.start;
+    this.stoppedAt = position;
     if (resume) this.play(this.practice);
   }
   onFinish = () => {};
@@ -166,11 +169,7 @@ export class Player {
   }
   load(score: Score) {
     this.pause();
-    this.stoppedAt = 0;
-    this.repeat = undefined;
-    this.score = score;
-    this.duration = score.duration;
-    this.timeline = sounds(score);
+    this.setSequence(score, 0);
     this.bpm = score.bpm;
   }
   async prepare() {

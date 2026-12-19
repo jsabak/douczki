@@ -8,6 +8,7 @@ import {
   type Tone,
 } from './score.ts';
 import type { Verdict } from './pitch.ts';
+import { caption } from './navigation.ts';
 
 const NS = 'http://www.w3.org/2000/svg';
 function svg<K extends keyof SVGElementTagNameMap>(
@@ -179,7 +180,21 @@ function measure(bar: Bar) {
   const sizes = slots.map(
     (at, i) => widths.get(at)! + 6 * Math.sqrt((slots[i + 1] ?? bar.end) - at),
   );
-  return { bar, slots, sizes, width: Math.max(110, sizes.reduce((a, b) => a + b, 0) + 12) };
+  const before = bar.direction?.begin ? 16 : 0;
+  const after = bar.direction?.times ? 16 : 0;
+  const label = caption(bar.direction);
+  const width = Math.max(
+    110,
+    Math.min(290, 48 + label.length * 8),
+    sizes.reduce((a, b) => a + b, 0) + 12 + before + after,
+  );
+  return { bar, slots, sizes, width, before, after, label };
+}
+function repeatSign(row: Element, x: number, y: number, direction: 1 | -1) {
+  line(row, x, y, x, y + 40, 3.8);
+  line(row, x + direction * 5, y, x + direction * 5, y + 40, 1.2);
+  for (const dy of [15, 25])
+    svg(row, 'circle', { cx: x + direction * 10, cy: y + dy, r: 2, fill: 'currentColor' });
 }
 type Layout = ReturnType<typeof measure>;
 type System = {
@@ -387,16 +402,27 @@ export class Sheet {
       x = indent;
     const stretch = (width - 2 - indent) / bars.reduce((sum, b) => sum + b.width, 0);
     for (const layout of bars) {
-      const { bar, slots, sizes } = layout;
+      const { bar, slots, sizes, before, after, label } = layout;
       const end = x + layout.width * stretch;
       const number = bar.index + 1;
       const marker = svg(root, 'g', { 'data-bar': number, class: 'bar-label' });
       svg(marker, 'rect', { x: boundary, y: 1, width: end - boundary, height: 20, rx: 5 });
       text(marker, boundary + 5, 16, String(number), 'measure-number', 'start');
+      if (label) {
+        const sign = text(marker, boundary + 34, 16, label, 'direction', 'start');
+        if (label.length * 8 > end - boundary - 40) {
+          sign.setAttribute('textLength', String(end - boundary - 40));
+          sign.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+        }
+        if (bar.direction?.endings) {
+          line(marker, boundary + 30, 3, end - 3, 3).setAttribute('class', 'direction');
+          line(marker, boundary + 30, 3, boundary + 30, 14).setAttribute('class', 'direction');
+        }
+      }
       this.highlightBar(marker, number);
       const positions = new Map<number, number>();
-      const factor = (end - x - 12) / sizes.reduce((a, b) => a + b, 0);
-      let pos = x + 6;
+      const factor = (end - x - 12 - before - after) / sizes.reduce((a, b) => a + b, 0);
+      let pos = x + 6 + before;
       for (const [i, beat] of slots.entries()) {
         const offset = sizes[i] * factor;
         const cx = pos + offset * 0.42;
@@ -469,8 +495,13 @@ export class Sheet {
             });
           }
         }
-        line(row, end, y, end, y + 40, bar.index === this.score.bars.length - 1 ? 4 : 1.2);
-        if (bar.index === this.score.bars.length - 1) line(row, end - 6, y, end - 6, y + 40, 1.1);
+        if (before) repeatSign(row, x, y, 1);
+        if (after) repeatSign(row, end, y, -1);
+        else {
+          const final = bar.index === this.score.bars.length - 1;
+          line(row, end, y, end, y + 40, final ? 4 : 1.2);
+          if (final) line(row, end - 6, y, end - 6, y + 40, 1.1);
+        }
       }
       boundary = x = end;
     }

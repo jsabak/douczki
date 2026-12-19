@@ -318,10 +318,44 @@ h1 {
 #expand svg {
   width: 18px;
 }
+#directions,
+#directions label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#directions {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 7px clamp(12px, 2vw, 24px);
+  font-size: 13px;
+  color: var(--dim);
+  background: var(--paper);
+}
+#directions label,
+.direction {
+  color: var(--deep);
+  font-weight: 750;
+}
+#directions label,
+#follow {
+  cursor: pointer;
+}
+#follow {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.direction {
+  font-size: 12px;
+}
 #warnings {
   font-size: 13px;
   padding: 7px 24px;
   background: #fff7d9;
+  max-height: 5em;
+  overflow: auto;
 }
 #sheet {
   flex: 1;
