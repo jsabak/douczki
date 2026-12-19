@@ -13,6 +13,7 @@ export type Note = {
   lyric: string;
   hyphen: boolean;
   slur: boolean;
+  beam: string;
 };
 export type Bar = {
   index: number;
@@ -239,6 +240,7 @@ export function parseScore(xml: string, fileName = 'Utwór'): Score {
           lyric: read(lyric, 'text').slice(0, 48),
           hyphen: ['begin', 'middle'].includes(read(lyric, 'syllabic')),
           slur: !!el.querySelector('Spanner[type="Slur"] > next'),
+          beam: read(el, 'BeamMode'),
         };
         notes.push(note);
         tracks[part].push(note);

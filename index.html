@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#251f3c" />
+    <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+    <title>Douczki · Próba chóru</title>
+  </head>
+  <body>
+    <header>
+      <div class="wrap head">
+        <div class="brand"><img src="/logo.svg" width="38" height="38" alt="" />Douczki</div>
+        <div class="actions">
+          <button id="help" aria-label="Jak ćwiczyć?">
+            <i data-lucide="circle-help"></i><span>Jak ćwiczyć?</span>
+          </button>
+          <button id="open" class="primary"><i data-lucide="folder-open"></i>Otwórz utwór</button>
+          <input type="file" id="file" accept=".mscz,.mscx" hidden />
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="paper" class="card">
+        <div class="toolbar">
+          <div class="heading">
+            <h1 id="title"></h1>
+            <p id="composer"></p>
+          </div>
+          <div class="tools">
+            <div class="zoom">
+              <button id="less" aria-label="Pomniejsz" title="Pomniejsz">
+                <i data-lucide="minus"></i>
+              </button>
+              <button id="scale" title="Przywróć rozmiar" aria-label="Przywróć rozmiar">
+                100%
+              </button>
+              <button id="more" aria-label="Powiększ" title="Powiększ">
+                <i data-lucide="plus"></i>
+              </button>
+            </div>
+            <button
+              id="expand"
+              aria-label="Powiększ widok nut"
+              title="Powiększ widok nut"
+              aria-pressed="false"
+            >
+              <i data-lucide="maximize"></i>
+            </button>
+          </div>
+        </div>
+        <div id="warnings" hidden></div>
+        <div
+          id="sheet"
+          tabindex="0"
+          aria-label="Partytura. Kliknij nutę, aby ustawić miejsce odtwarzania."
+        ></div>
+      </section>
+      <button id="settings" class="card">
+        <i data-lucide="sliders-horizontal"></i><span id="summary"></span
+        ><i data-lucide="chevron-up"></i>
+      </button>
+      <aside aria-label="Ustawienia próby" id="panel">
+        <div class="card options">
+          <section>
+            <div class="section-title">
+              <i data-lucide="users-round"></i>
+              <h2>Twój głos</h2>
+              <button id="close" aria-label="Zamknij ustawienia"><i data-lucide="x"></i></button>
+            </div>
+            <div id="parts" role="group" aria-label="Twój głos"></div>
+          </section>
+          <section>
+            <div class="section-title">
+              <i data-lucide="headphones"></i>
+              <h2>Tryb odsłuchu</h2>
+            </div>
+            <div id="modes" role="group" aria-label="Tryb odsłuchu">
+              <button data-mix="solo" aria-pressed="false">
+                <span class="levels"><b></b><b></b><b></b><b></b></span>Tylko mój głos<span
+                  class="radio"
+                ></span>
+              </button>
+              <button data-mix="lead" aria-pressed="true">
+                <span class="levels"><b></b><b></b><b></b><b></b></span>Mój głos głośniej<span
+                  class="radio"
+                ></span>
+              </button>
+              <button data-mix="all" aria-pressed="false">
+                <span class="levels"><b></b><b></b><b></b><b></b></span>Wszystkie równo<span
+                  class="radio"
+                ></span>
+              </button>
+            </div>
+          </section>
+        </div>
+        <section class="card practice">
+          <div class="section-title">
+            <i data-lucide="mic"></i>
+            <h2>Ćwicz śpiew</h2>
+            <button
+              role="switch"
+              aria-label="Ocena śpiewu przez mikrofon"
+              aria-checked="false"
+              id="mic"
+            ></button>
+          </div>
+          <p id="status" role="status">Włącz mikrofon, aby sprawdzić, czy trafiasz w nuty.</p>
+          <div id="feedback" hidden>
+            <span id="target"></span><span id="result"></span
+            ><button id="clear" title="Usuń oceny" aria-label="Usuń oceny">
+              <i data-lucide="eraser"></i>
+            </button>
+          </div>
+          <div class="legend">
+            <div class="low"><i data-lucide="arrow-down"></i>Za nisko</div>
+            <div class="good"><i data-lucide="check"></i>Czysto</div>
+            <div class="high"><i data-lucide="arrow-up"></i>Za wysoko</div>
+          </div>
+        </section>
+      </aside>
+    </main>
+    <footer>
+      <div class="wrap transport">
+        <div class="playback">
+          <button id="prev" title="Poprzedni takt" aria-label="Poprzedni takt">
+            <i data-lucide="skip-back"></i>
+          </button>
+          <button id="play" title="Odtwórz (spacja)" aria-label="Odtwórz">
+            <i data-lucide="play"></i>
+          </button>
+          <button id="next" title="Następny takt" aria-label="Następny takt">
+            <i data-lucide="skip-forward"></i>
+          </button>
+          <button
+            id="loop"
+            title="Powtarzaj utwór"
+            aria-label="Powtarzaj utwór"
+            aria-pressed="false"
+          >
+            <i data-lucide="repeat"></i>
+          </button>
+        </div>
+        <div class="timeline">
+          <div class="row">
+            <span id="bar"></span
+            ><span class="time"
+              ><span id="elapsed"></span><span class="divider">/</span><span id="duration"></span
+            ></span>
+          </div>
+          <input
+            type="range"
+            id="seek"
+            min="0"
+            step="0.001"
+            value="0"
+            aria-label="Pozycja w utworze"
+          />
+        </div>
+        <div class="tempo">
+          <div class="row">
+            <label for="tempo"><i data-lucide="metronome"></i>Tempo</label
+            ><button id="reset-tempo" title="Przywróć tempo utworu">
+              <span id="bpm"></span> BPM
+            </button>
+          </div>
+          <input
+            type="range"
+            id="tempo"
+            min="20"
+            max="240"
+            step="1"
+            value="80"
+            aria-label="Tempo"
+          />
+        </div>
+        <div class="volume">
+          <button id="mute" aria-label="Wycisz" title="Wycisz">
+            <i data-lucide="volume-2"></i></button
+          ><input
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value="80"
+            aria-label="Głośność"
+            id="volume"
+          />
+        </div>
+      </div>
+    </footer>
+    <dialog id="guide" aria-labelledby="guide-title">
+      <form method="dialog">
+        <div class="section-title">
+          <h2 id="guide-title">Jak ćwiczyć?</h2>
+          <button aria-label="Zamknij pomoc"><i data-lucide="x"></i></button>
+        </div>
+        <ol>
+          <li>
+            <strong>Otwórz utwór.</strong> Wybierz plik MuseScore (.mscz lub .mscx) albo przeciągnij
+            go na stronę. Każdy głos powinien mieć osobną pięciolinię. Możesz też zacząć od
+            wyświetlonej partytury.
+          </li>
+          <li>
+            <strong>Wybierz głos i odsłuch.</strong> Posłuchaj swojej partii solo, z cichym tłem lub
+            z całym chórem. Na telefonie ustawienia znajdziesz pod nutami.
+          </li>
+          <li>
+            <strong>Włącz odtwarzanie.</strong> Kliknij nutę, by zacząć od niej. Spacja włącza lub
+            zatrzymuje muzykę. Strzałki w lewo i w prawo zmieniają takt. Suwakiem zmienisz tempo
+            także w trakcie śpiewania. Kliknij wartość BPM, aby wrócić do tempa utworu.
+          </li>
+          <li>
+            <strong>Załóż słuchawki.</strong> Włącz „Ćwicz śpiew” i uruchom odtwarzanie. Zezwól na
+            mikrofon. Śpiewaj samodzielnie. Możesz wyciszyć pianino. Zielony znak oznacza trafienie,
+            czerwona strzałka w dół oznacza za niski dźwięk, a pomarańczowa w górę za wysoki. Bez
+            wyraźnego dźwięku nuta pozostaje bez oceny.
+          </li>
+        </ol>
+        <p>
+          Plik i głos pozostają w tej karcie. Aplikacja nie nagrywa śpiewu. Pauza wyłącza nasłuch.
+          Odświeżenie strony usuwa postęp.
+        </p>
+        <button class="primary">Rozumiem</button>
+      </form>
+    </dialog>
+    <div id="toast" role="alert" hidden></div>
+    <div id="drop" hidden>Upuść plik MuseScore</div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,477 @@
+import './style.css';
+import {
+  createIcons,
+  createElement,
+  CircleQuestionMark,
+  FolderOpen,
+  Minus,
+  Plus,
+  Maximize,
+  Minimize,
+  UsersRound,
+  Headphones,
+  Mic,
+  ArrowDown,
+  ArrowUp,
+  Check,
+  SkipBack,
+  SkipForward,
+  Play,
+  Pause,
+  Repeat,
+  Metronome,
+  Volume2,
+  VolumeX,
+  SlidersHorizontal,
+  ChevronUp,
+  X,
+  Eraser,
+} from 'lucide';
+import { example } from './example.ts';
+import { parseScore, unpack, atBeat, pitchName, MAX_BYTES, type Score } from './score.ts';
+import { Player, type Mix } from './player.ts';
+import { Microphone, deviation, verdict, median } from './pitch.ts';
+import { Sheet } from './notation.ts';
+
+createIcons({
+  icons: {
+    CircleHelp: CircleQuestionMark,
+    FolderOpen,
+    Minus,
+    Plus,
+    Maximize,
+    UsersRound,
+    Headphones,
+    Mic,
+    ArrowDown,
+    ArrowUp,
+    Check,
+    SkipBack,
+    SkipForward,
+    Play,
+    Repeat,
+    Metronome,
+    Volume2,
+    SlidersHorizontal,
+    ChevronUp,
+    X,
+    Eraser,
+  },
+});
+const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const input = (id: string) => el<HTMLInputElement>(id);
+const click = (id: string, action: () => void) => el(id).addEventListener('click', action);
+function icon(id: string, shape: Parameters<typeof createElement>[0], label: string) {
+  const button = el(id);
+  button.replaceChildren(createElement(shape));
+  button.setAttribute('aria-label', label);
+  button.title = label + (id === 'play' ? ' (spacja)' : '');
+}
+function range(id: string, value: number) {
+  const node = input(id);
+  node.value = String(value);
+  node.style.setProperty(
+    '--percent',
+    ((value - Number(node.min)) / (Number(node.max) - Number(node.min))) * 100 + '%',
+  );
+}
+function setText(id: string, value: string) {
+  const node = el(id);
+  if (node.textContent !== value) node.textContent = value;
+}
+let toastTimer = 0;
+function notify(message: string) {
+  setText('toast', message);
+  el('toast').hidden = false;
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => (el('toast').hidden = true), 7500);
+}
+const player = new Player();
+const mic = new Microphone();
+let score = parseScore(example);
+let selected = 0,
+  mix: Mix = 'lead',
+  zoom = 1,
+  tempo = score.bpm,
+  practice = false;
+let request = 0,
+  frame = 0,
+  lastPaint = -1,
+  lastRead = -1,
+  starting = false;
+const sheet = new Sheet(el('sheet'), score, seek);
+const modes = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-mix]'));
+const guide = el<HTMLDialogElement>('guide');
+const labels = { good: 'Czysto', low: 'Za nisko', high: 'Za wysoko' };
+let measuring = -1,
+  values: number[] = [];
+function resetReading() {
+  measuring = -1;
+  values = [];
+  setText('target', '');
+  setText('result', '');
+}
+function clear() {
+  sheet.clear();
+  resetReading();
+}
+function updateMix() {
+  player.setMix(selected, mix);
+  el('parts')
+    .querySelectorAll('button')
+    .forEach((btn, i) => btn.setAttribute('aria-pressed', String(i === selected)));
+  for (const button of modes) {
+    button.setAttribute('aria-pressed', String(button.dataset.mix === mix));
+    button.querySelectorAll('b').forEach((bar, i) => {
+      bar.hidden = i >= score.parts.length;
+      bar.classList.toggle('focus', i === selected);
+    });
+  }
+  const mode = modes.find((b) => b.dataset.mix === mix)!;
+  setText(
+    'summary',
+    score.parts[selected] + ' · ' + mode.textContent!.trim() + (practice ? ' · Mikrofon' : ''),
+  );
+}
+function practiceUI() {
+  el('mic').setAttribute('aria-checked', String(practice));
+  el('feedback').hidden = !practice;
+  setText(
+    'status',
+    !practice
+      ? 'Włącz mikrofon, aby sprawdzić, czy trafiasz w nuty.'
+      : mic.active
+        ? 'Mikrofon aktywny. Śpiewaj w słuchawkach.'
+        : starting
+          ? 'Czekam na dostęp do mikrofonu…'
+          : 'Załóż słuchawki i włącz odtwarzanie. Mikrofon włączy się razem z muzyką.',
+  );
+  updateMix();
+}
+function grade(beat: number) {
+  const note = atBeat(score.tracks[selected], beat);
+  if (!note?.tones.length) {
+    resetReading();
+    setText('target', 'Pauza');
+    return;
+  }
+  if (measuring !== note.id) {
+    measuring = note.id;
+    values = [];
+    setText('target', note.tones.map((t) => pitchName(t.midi)).join(' / '));
+    setText('result', '…');
+    el('result').removeAttribute('data-result');
+  }
+  // Skip attacks and transitions. The analyser covers the previous 64 ms.
+  const seconds = ((beat - note.start) * 60) / tempo;
+  if (seconds < Math.min(0.078, ((note.end - note.start) * 30) / tempo)) return;
+  const frequency = mic.read();
+  if (frequency === null) return;
+  const { cents } = deviation(
+    frequency,
+    note.tones.map((t) => t.midi),
+  );
+  values.push(cents);
+  if (values.length < 2) return;
+  const delta = median(values),
+    result = verdict(delta);
+  sheet.mark(note.id, result);
+  el('result').dataset.result = result;
+  setText('result', labels[result] + ' · ' + (delta > 0.5 ? '+' : '') + Math.round(delta) + ' ct');
+}
+function clock(seconds: number) {
+  return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
+}
+function draw(force = false) {
+  const beat = player.position;
+  sheet.follow(beat, force);
+  range('seek', beat);
+  const bar = atBeat(score.bars, beat) ?? score.bars.at(-1)!;
+  setText('bar', 'Takt ' + (bar.index + 1) + ' z ' + score.bars.length);
+  setText('elapsed', clock((beat * 60) / tempo));
+  setText('duration', clock((score.duration * 60) / tempo));
+  input('seek').setAttribute(
+    'aria-valuetext',
+    el('bar').textContent! + ', ' + el('elapsed').textContent,
+  );
+}
+function tick(time: number) {
+  if (!player.playing) return;
+  if (time - lastPaint >= 30) {
+    draw();
+    lastPaint = time;
+  }
+  if (mic.active && time - lastRead >= 28) {
+    grade(player.position);
+    lastRead = time;
+  }
+  frame = requestAnimationFrame(tick);
+}
+function pause() {
+  request++;
+  starting = false;
+  player.pause();
+  cancelAnimationFrame(frame);
+  mic.close();
+  icon('play', Play, 'Odtwórz');
+  practiceUI();
+  draw();
+}
+async function start() {
+  const token = ++request;
+  starting = true;
+  icon('play', Pause, 'Pauza');
+  practiceUI();
+  try {
+    const context = await player.prepare();
+    if (request !== token) return;
+    if (practice) {
+      const opened = await mic.open(context, () => {
+        practice = false;
+        pause();
+        notify('Mikrofon został odłączony.');
+      });
+      if (!opened || request !== token) return;
+    }
+    starting = false;
+    if (player.position >= score.duration && practice) clear();
+    resetReading();
+    player.play();
+    practiceUI();
+    draw(true);
+    frame = requestAnimationFrame(tick);
+  } catch (error) {
+    if (request !== token) return;
+    const message = error instanceof Error ? error.message : 'Nie udało się rozpocząć odtwarzania.';
+    practice = false;
+    pause();
+    notify(message);
+  }
+}
+function toggle() {
+  if (player.playing || starting) pause();
+  else void start();
+}
+function seek(beat: number) {
+  player.seek(beat);
+  resetReading();
+  draw(true);
+}
+function step(direction: number) {
+  const current = atBeat(score.bars, player.position)?.index ?? score.bars.length;
+  const next = Math.max(0, Math.min(score.bars.length - 1, current + direction));
+  seek(score.bars[next].start);
+}
+function setTempo(value: number) {
+  tempo = value;
+  player.setTempo(value);
+  range('tempo', tempo);
+  setText('bpm', String(tempo));
+  draw();
+}
+function layout() {
+  sheet.layout(zoom, player.position);
+  setText('scale', Math.round(zoom * 100) + '%');
+  el<HTMLButtonElement>('more').disabled = zoom >= 1.6;
+  el<HTMLButtonElement>('less').disabled = zoom <= 0.7;
+}
+function load(next: Score) {
+  if (el('sheet').childElementCount) pause();
+  score = next;
+  selected = 0;
+  zoom = 1;
+  practice = false;
+  player.load(score);
+  sheet.load(score);
+  setText('title', score.title);
+  el('title').title = score.title;
+  document.title = score.title + ' · Douczki';
+  setText('composer', score.composer);
+  el('warnings').hidden = !score.warnings.length;
+  setText('warnings', score.warnings.join(' '));
+  input('seek').max = String(score.duration);
+  el('parts').replaceChildren(
+    ...score.parts.map((name, i) => {
+      const button = document.createElement('button');
+      const initial = document.createElement('span'),
+        label = document.createElement('span');
+      initial.textContent =
+        score.parts.filter((p) => p[0] === name[0]).length === 1
+          ? name[0].toUpperCase()
+          : String(i + 1);
+      initial.className = 'initial';
+      initial.setAttribute('aria-hidden', 'true');
+      label.textContent = name;
+      button.title = name;
+      button.append(initial, label);
+      button.onclick = () => {
+        if (selected !== i) {
+          selected = i;
+          clear();
+          sheet.select(i);
+          draw(true);
+          updateMix();
+        }
+      };
+      return button;
+    }),
+  );
+  layout();
+  setTempo(score.bpm);
+  practiceUI();
+}
+let importRequest = 0;
+async function openFile(file: File) {
+  const token = ++importRequest;
+  try {
+    if (file.size > MAX_BYTES) throw new Error('Wybierz plik o rozmiarze do 16 MB.');
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (token !== importRequest) return;
+    const next = parseScore(unpack(bytes), file.name);
+    el('toast').hidden = true;
+    load(next);
+  } catch (error) {
+    notify(error instanceof Error ? error.message : 'Nie udało się otworzyć pliku.');
+  }
+}
+click('open', () => input('file').click());
+input('file').onchange = () => {
+  const file = input('file').files?.[0];
+  if (file) void openFile(file);
+  input('file').value = '';
+};
+window.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  if (e.dataTransfer?.types.includes('Files')) el('drop').hidden = false;
+});
+window.addEventListener('dragleave', (e) => {
+  if (!e.relatedTarget) el('drop').hidden = true;
+});
+window.addEventListener('drop', (e) => {
+  e.preventDefault();
+  el('drop').hidden = true;
+  const file = e.dataTransfer?.files[0];
+  if (file) void openFile(file);
+});
+click('help', () => {
+  pause();
+  guide.showModal();
+});
+click('settings', () => {
+  document.body.classList.add('show-panel');
+  el('close').focus();
+});
+function hidePanel() {
+  document.body.classList.remove('show-panel');
+}
+click('close', hidePanel);
+document.addEventListener(
+  'click',
+  (e) => {
+    if (
+      !(e.target as Element).closest('#settings,#panel') &&
+      document.body.classList.contains('show-panel')
+    )
+      hidePanel();
+  },
+  true,
+);
+click('less', () => {
+  zoom = Math.max(0.7, +(zoom - 0.1).toFixed(1));
+  layout();
+});
+click('more', () => {
+  zoom = Math.min(1.6, +(zoom + 0.1).toFixed(1));
+  layout();
+});
+click('scale', () => {
+  zoom = 1;
+  layout();
+});
+function expand() {
+  const state = document.body.classList.toggle('expanded');
+  el('expand').setAttribute('aria-pressed', String(state));
+  icon('expand', state ? Minimize : Maximize, state ? 'Przywróć widok' : 'Powiększ widok nut');
+  layout();
+}
+click('expand', expand);
+for (const button of modes)
+  button.onclick = () => {
+    mix = button.dataset.mix as Mix;
+    updateMix();
+  };
+click('play', toggle);
+click('prev', () => step(-1));
+click('next', () => step(1));
+click('loop', () => {
+  player.loop = !player.loop;
+  el('loop').setAttribute('aria-pressed', String(player.loop));
+});
+click('mic', () => {
+  const resume = player.playing;
+  if (resume || starting) pause();
+  practice = !practice;
+  resetReading();
+  practiceUI();
+  if (resume) void start();
+});
+click('clear', clear);
+input('seek').oninput = () => seek(+input('seek').value);
+input('tempo').oninput = () => setTempo(+input('tempo').value);
+click('reset-tempo', () => setTempo(score.bpm));
+let previous = 80;
+function volume(value: number) {
+  range('volume', value);
+  player.setVolume(value / 100);
+  if (value > 0) previous = value;
+  icon('mute', value > 0 ? Volume2 : VolumeX, value > 0 ? 'Wycisz' : 'Włącz dźwięk');
+}
+input('volume').oninput = () => volume(+input('volume').value);
+click('mute', () => volume(+input('volume').value ? 0 : previous));
+document.addEventListener('keydown', (e) => {
+  if (guide.open || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === 'Escape') {
+    if (document.body.classList.contains('expanded')) expand();
+    hidePanel();
+    return;
+  }
+  if (
+    e.code === 'Space' &&
+    (!(e.target instanceof HTMLButtonElement) ||
+      !e.target.matches(':focus-visible') ||
+      e.target.id === 'play')
+  ) {
+    e.preventDefault();
+    if (!e.repeat) toggle();
+  }
+  if (
+    !(e.target instanceof HTMLInputElement) &&
+    (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
+  ) {
+    e.preventDefault();
+    step(e.key === 'ArrowLeft' ? -1 : 1);
+  }
+});
+player.onFinish = pause;
+player.onLoop = () => {
+  if (practice) clear();
+};
+player.onFallback = () =>
+  notify('Nie udało się załadować wszystkich próbek pianina. Braki zastąpi dźwięk sinusoidalny.');
+window.addEventListener('pagehide', pause);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && (mic.active || starting)) pause();
+});
+new ResizeObserver(layout).observe(el('sheet'));
+volume(80);
+load(score);
+if (document.querySelector('meta[name=local-score]')) {
+  const token = importRequest;
+  fetch('./local.mscz')
+    .then(async (response) => {
+      if (!response.ok) throw new Error();
+      const blob = await response.blob();
+      if (token === importRequest) await openFile(new File([blob], 'Utwór.mscz'));
+    })
+    .catch(() => notify('Nie udało się otworzyć lokalnego utworu.'));
+}
