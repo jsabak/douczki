@@ -28,7 +28,21 @@ Otwórz [Douczki](http://127.0.0.1:4173/) w przeglądarce. Pozostaw okno serwera
 
 Kliknięcie nuty przenosi do tego miejsca. Przyciski po bokach odtwarzania zmieniają takt. Suwak z czasem pozwala wrócić do początku. Plus i minus zmieniają rozmiar zapisu. Ikona obok nich ukrywa panel, żeby zrobić więcej miejsca na nuty. Esc przywraca widok.
 
+## Powtórki i skoki zapisane w nutach
+
+Gdy utwór zawiera repryzę lub skok, nad nutami pojawia się zaznaczone pole **Powtórki i skoki**. Odznacz je, żeby ćwiczyć wszystkie takty po kolei. Po otwarciu nowego pliku znaki znów są włączone.
+
+- Przy repryzie kursor wraca do początku powtarzanego fragmentu. Numery nad woltami wskazują, za którym razem śpiewasz dane zakończenie. Na przykład za pierwszym razem śpiewasz takty 1, 2 i 3, a za drugim takty 1, 2 i 4.
+- **D.C.** oznacza powrót do początku części, a **D.S.** do znaku **Segno**. Po powrocie **al Fine** kończy część w miejscu **Fine**. Przy **al Coda** śpiewaj do **To Coda**, a następnie przejdź do **Coda**. Kursor wykona te przejścia sam.
+- **Takt 2 z 8 · wykonanie 2/3** oznacza, że w tym fragmencie drugi raz śpiewasz takt 2, a łącznie zaśpiewasz go trzy razy. Suwak czasu przesuwa się do przodu również wtedy, gdy kursor wraca. Strzałki zmieniają takt zgodnie z kolejnością wykonania. Kliknięcie nuty wybiera bieżące lub najbliższe wykonanie jej taktu.
+- Podczas ćwiczenia każda powracająca nuta dostaje nową ocenę. Przy skoku ani repryzie nie ma dodatkowego odliczania. Metronom wraca przed kolejnym obiegiem ręcznie ustawionej pętli.
+- Znaki powtórzenia jednego, dwóch lub czterech taktów w pojedynczej partii są od razu rozpisane na nuty. Pozostają widoczne również po wyłączeniu skoków.
+
+Jeśli widzisz ostrzeżenie o skoku rozpoznanym z tekstu, sprawdź kolejność strzałkami. Gdy brakuje potrzebnego znacznika, aplikacja pomija skok i pokazuje ostrzeżenie. Przy nietypowych skokach możesz wyłączyć tę funkcję lub poprosić prowadzącego o sprawdzenie oznaczeń w MuseScore.
+
 ## Jak powtarzać trudny fragment
+
+Użyj numerów wydrukowanych nad nutami. Pętla obejmuje tylko wybrane takty. Repryza z woltami lub skok zadziałają, jeżeli mieszczą się w całości w zaznaczeniu. Możesz więc zaznaczyć samą drugą woltę i śpiewać ją w kółko.
 
 1. Kliknij **Pętla** nad nutami. Wpisz numery w polach **Od taktu** i **Do taktu**. Oba takty wchodzą do pętli. Aby powtarzać tylko takt 5, wpisz 5 w obu polach.
 2. Wybierz **Włącz pętlę**. Fioletowy pasek nad nutami wskazuje zaznaczone takty. Jeśli muzyka była zatrzymana, włącz odtwarzanie. Możesz słuchać lub ćwiczyć z mikrofonem.
@@ -61,4 +75,4 @@ Pauza wyłącza nasłuch. Gumka kasuje oceny. W pętli poprzednie oceny pozostaj
 - **Brak oceny**. Sprawdź uprawnienia do mikrofonu w pasku adresu. Wybierz właściwe wejście w ustawieniach urządzenia. Przy zdalnym dostępie użyj adresu HTTPS. Pozostaw kartę z nutami na pierwszym planie.
 - **Nuty przesuwają się za szybko**. Tempo jest podane w ćwierćnutach na minutę. Przy zmianach tempa zapisanych w utworze aplikacja korzysta z jednego ustawienia. Skoryguj je suwakiem.
 - **Nie można otworzyć utworu**. Poproś o plik z jedną pięciolinią na głos, od jednej do czterech pięciolinii, do 500 taktów i 16 MB. Najlepiej zapisać go ponownie w MuseScore 4.
-- **Zapis wygląda inaczej**. Douczki pokazują uproszczone nuty i pierwszą zwrotkę. Repryzy i skoki są pomijane. Jeśli są istotne, poproś o wersję z rozpisanymi powtórkami.
+- **Zapis wygląda inaczej**. Douczki pokazują uproszczone nuty i pierwszą zwrotkę. Przy powrocie do tego samego taktu tekst pozostaje ten sam.

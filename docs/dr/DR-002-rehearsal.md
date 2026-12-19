@@ -2,6 +2,8 @@
 
 **Status** Accepted for the first release, 2026-12-19.
 
+[DR-007](DR-007-navigation.md) supersedes the original limit on repeat navigation below.
+
 ## Input and display
 
 - Read a single root MSCX entry or a plain MSCX file. Accept one to four aligned staves. Reject two independent chord voices on one staff. Accept multiple simultaneous pitches in a chord.

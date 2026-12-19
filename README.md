@@ -54,6 +54,7 @@ For a deployment check, open two independent tabs. Change the part and tempo in 
 | Source | Responsibility |
 | --- | --- |
 | src/score.ts | Validate and unpack a score, normalize staves and derive beat intervals |
+| src/navigation.ts | Read signs and plan [repeats, endings and jumps](docs/dr/DR-007-navigation.md) within the selected bars |
 | src/notation.ts | Lay out bars, draw nearby SVG systems and place the cursor and verdicts |
 | src/player.ts | Schedule samples, mix parts and plan [loops and count-ins](docs/dr/DR-005-loop-and-count-in.md) |
 | src/pitch.ts | Manage audio input and estimate one fundamental frequency |
