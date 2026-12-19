@@ -1,4 +1,5 @@
 import { unzipSync } from 'fflate';
+import { readDirections, measureCopies, type Direction } from './navigation.ts';
 
 export type Clef = 'G' | 'G8vb' | 'F' | 'C3' | 'C4';
 export type Tone = { midi: number; step: number; alter: number; tie: boolean };
@@ -16,6 +17,9 @@ export type Note = {
   beam: string;
 };
 export type Bar = {
+  direction?: Direction;
+  visit?: number;
+  visits?: number;
   index: number;
   start: number;
   end: number;
@@ -166,8 +170,8 @@ export function parseScore(xml: string, fileName = 'Utwór'): Score {
     );
     return (read(entry, 'text') || read(score, 'metaTag[name="' + meta + '"]')).slice(0, 160);
   };
-  if (score.querySelector('startRepeat,endRepeat,Volta,Jump,Marker'))
-    warnings.add('Powtórki i skoki są pomijane.');
+  const directions = readDirections(measures, warnings);
+  const copies = measures.map(measureCopies);
   if (score.querySelectorAll('Measure Tempo').length > 1)
     warnings.add('Obowiązuje jedno tempo dla całego utworu.');
   let key = 0,
@@ -189,6 +193,24 @@ export function parseScore(xml: string, fileName = 'Utwór'): Score {
     let end = start + length;
     for (const [part, list] of measures.entries()) {
       const measure = list[index];
+      const copy = copies[part].get(index);
+      if (copy !== undefined) {
+        const original = bars[copy];
+        if (Math.abs(original.end - original.start - length) > 1e-6)
+          throw new Error('Znak powtórzenia łączy takty różnej długości.');
+        for (const n of original.notes.filter((note) => note.part === part)) {
+          if (++id > 30000) throw new Error(large);
+          const note = {
+            ...n,
+            id,
+            start: start + (n.start - original.start),
+            end: start + (n.end - original.start),
+          };
+          tracks[part].push(note);
+          notes.push(note);
+        }
+        continue;
+      }
       const rawClef = read(measure, 'Clef > concertClefType') || read(measure, 'Clef > subtype');
       if (['G', 'G8vb', 'F', 'C3', 'C4'].includes(rawClef)) clefs[part] = rawClef as Clef;
       const voices = Array.from(measure.querySelectorAll(':scope > voice')).filter((v) =>
@@ -252,7 +274,16 @@ export function parseScore(xml: string, fileName = 'Utwór'): Score {
       }
       end = Math.max(end, at);
     }
-    bars.push({ index, start, end, key, meter, notes, clefs: [...clefs] });
+    bars.push({
+      index,
+      start,
+      end,
+      key,
+      meter,
+      notes,
+      clefs: [...clefs],
+      direction: directions[index],
+    });
     start = end;
   }
   if (!tracks.some((track) => track.some((n) => n.tones.length)))
