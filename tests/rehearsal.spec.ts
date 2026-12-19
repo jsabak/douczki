@@ -437,6 +437,29 @@ test('plain text D.C. al Fine, unresolved markers and measure copies', async ({ 
   );
   await expect(page.locator('#directions')).toBeHidden();
   await expect(page.locator('.note title')).toHaveText(['C4', 'D4', 'C4', 'D4', 'D4']);
+  await open(
+    page,
+    fixture(
+      chord(60),
+      chord(62),
+      chord(64),
+      chord(65),
+      '',
+      '<measureRepeatCount>2</measureRepeatCount><MeasureRepeat><subtype>4</subtype></MeasureRepeat>',
+      '',
+      '',
+    ),
+  );
+  await expect(page.locator('.note title')).toHaveText([
+    'C4',
+    'D4',
+    'E4',
+    'F4',
+    'C4',
+    'D4',
+    'E4',
+    'F4',
+  ]);
 });
 
 test('a repeated single note gets a fresh grade without a second count-in', async ({ page }) => {

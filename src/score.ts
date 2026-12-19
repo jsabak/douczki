@@ -199,7 +199,7 @@ export function parseScore(xml: string, fileName = 'Utwór'): Score {
         if (Math.abs(original.end - original.start - length) > 1e-6)
           throw new Error('Znak powtórzenia łączy takty różnej długości.');
         for (const n of original.notes.filter((note) => note.part === part)) {
-          if (++id > 30000) throw new Error(large);
+          if (++id > 30000 || notes.length >= 1024) throw new Error(large);
           const note = {
             ...n,
             id,

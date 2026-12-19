@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { playOrder, type Direction, type Jump } from '../src/navigation.ts';
+import { performanceScore, playOrder, type Direction, type Jump } from '../src/navigation.ts';
+import { planPass, sounds } from '../src/player.ts';
+import type { Score } from '../src/score.ts';
 
 function order(bars: Direction[], lo = 1, hi = bars.length) {
   const warnings = new Set<string>();
@@ -52,11 +54,15 @@ test('a practice range follows only complete signs and can isolate any ending', 
   assert.deepEqual(order(bars, 5, 7), [5, 6, 7]);
   assert.deepEqual(order(bars, 3, 8), [3, 4, 5, 6, 7, 8]);
 });
-test('implicit starts, nested repeats, successive repeat ends and section breaks', () => {
+test('MuseScore MIDI reference: implicit starts, latest explicit start and successive ends', () => {
   assert.deepEqual(order([{}, { times: 2 }, { begin: true, times: 3 }]), [1, 2, 1, 2, 3, 3, 3]);
   assert.deepEqual(
-    order([{ begin: true }, { begin: true }, { times: 2 }, { times: 2 }]),
-    [1, 2, 3, 2, 3, 4, 1, 2, 3, 2, 3, 4],
+    order([{}, {}, { times: 2 }, {}, {}, { times: 2 }, {}, {}]),
+    [1, 2, 3, 1, 2, 3, 4, 5, 6, 1, 2, 3, 4, 5, 6, 7, 8],
+  );
+  assert.deepEqual(
+    order([{}, { begin: true }, { begin: true }, { times: 2 }, {}, { times: 2 }, {}, {}]),
+    [1, 2, 3, 4, 3, 4, 5, 6, 3, 4, 5, 6, 7, 8],
   );
   assert.deepEqual(
     order([
@@ -70,6 +76,19 @@ test('implicit starts, nested repeats, successive repeat ends and section breaks
   assert.deepEqual(order([{ sectionEnd: true }, {}, { times: 2 }]), [1, 2, 3, 2, 3]);
 });
 test('D.C., Fine, named targets and an independent jump in a second section', () => {
+  assert.deepEqual(
+    order([
+      {},
+      { markers: ['fine'] },
+      {},
+      {},
+      {},
+      { times: 2, jump: { ...dc, until: 'fine' } },
+      {},
+      {},
+    ]),
+    [1, 2, 3, 4, 5, 6, 1, 2, 3, 4, 5, 6, 1, 2],
+  );
   assert.deepEqual(order([{}, { jump: dc }, {}]), [1, 2, 1, 2, 3]);
   assert.deepEqual(
     order([{}, { markers: ['fine'] }, { jump: { ...dc, until: 'fine' } }, {}]),
@@ -94,7 +113,58 @@ test('unresolved jumps warn and continue, excessive expansion stops', () => {
   );
   assert.equal(warnings.size, 1);
   assert.throws(
-    () => playOrder([{ begin: true }, { begin: true, times: 100 }, { times: 100 }], warnings),
+    () => playOrder([...Array.from({ length: 50 }, () => ({})), { times: 100 }], warnings),
     /Za dużo/,
   );
+});
+
+test('the audio clock crosses a repeat once, breaks a backward tie and keeps the forward tie', () => {
+  const source: Score = {
+    title: 'Tie',
+    composer: '',
+    bpm: 60,
+    tracks: [],
+    parts: ['S'],
+    warnings: [],
+    duration: 2,
+    bars: [0, 1].map((index): Score['bars'][number] => ({
+      index,
+      key: 0,
+      clefs: ['G'],
+      start: index,
+      end: index + 1,
+      meter: [1, 4],
+      direction: index === 0 ? { times: 2 } : {},
+      notes: [
+        {
+          id: index,
+          part: 0,
+          start: index,
+          end: index + 1,
+          tones: [{ midi: 69, tie: index === 0, step: 33, alter: 0 }],
+          value: 1,
+          dots: 0,
+          lyric: '',
+          hyphen: false,
+          slur: false,
+          beam: '',
+        },
+      ],
+    })),
+  };
+  source.tracks = [source.bars.flatMap((b) => b.notes)];
+  const score = performanceScore(source);
+  const pass = planPass(score, sounds(score), { start: 0, end: score.duration }, 0, true);
+  assert.deepEqual(
+    pass.events.map((e) => [e.cue ?? 'piano', e.start, e.end]),
+    [
+      ['guide', 0, 1],
+      ['accent', 0, 1],
+      ['piano', 1, 2],
+      ['piano', 2, 4],
+    ],
+  );
+  assert.equal(source.bars[0].notes[0].tones[0].tie, true);
+  assert.equal(score.tracks[0][0].id, score.tracks[0][1].id);
+  assert.notEqual(score.tracks[0][0], score.tracks[0][1]);
 });

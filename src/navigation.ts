@@ -156,30 +156,26 @@ export function caption(d: Direction = {}) {
   return labels.join(' · ').slice(0, 80);
 }
 
-// A repeat may have more than one end barline (successive voltas).
+// MuseScore uses the most recent start, including for successive end signs.
+// Each end has its own counter unless the signs share a set of voltas.
 function brackets(bars: Direction[]) {
-  const stack: number[] = [],
-    groups: Bracket[] = [];
-  let section = 0;
+  const groups: Bracket[] = [];
+  let start = 0;
   for (let i = 0; i < bars.length; i++) {
     const bar = bars[i];
-    if (bar.begin) stack.push(i);
+    if (bar.begin) start = i;
     if (bar.times) {
-      const start = stack.pop() ?? section;
       let end = i,
         times = bar.times;
       if (bar.endings) {
-        while (end + 1 < bars.length && bars[end + 1].endings && !bars[end + 1].begin) end++;
+        while (!bars[end].sectionEnd && bars[end + 1]?.endings && !bars[end + 1].begin) end++;
         for (let j = i; j <= end; j++)
           times = Math.max(times, bars[j].times ?? 0, ...(bars[j].endings ?? []));
       }
       groups.push({ start, end, times });
       i = end;
     }
-    if (bars[i].sectionEnd) {
-      section = i + 1;
-      stack.length = 0;
-    }
+    if (bars[i].sectionEnd) start = i + 1;
   }
   return groups;
 }
@@ -221,8 +217,6 @@ export function playOrder(bars: Direction[], warnings: Set<string>, lo = 0, hi =
     if (audible) order.push(i);
     if (group && turn < group.times && ((audible && bar.times) || i === group.end)) {
       turns.set(group, turn + 1);
-      for (const nested of groups)
-        if (nested.start > group.start && nested.end < group.end) turns.delete(nested);
       i = group.start;
       continue;
     }
