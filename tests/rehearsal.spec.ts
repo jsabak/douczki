@@ -171,9 +171,7 @@ test('missing samples fall back to an oscillator and looping restarts playback',
   await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Pauza');
 });
 
-test('real Web Audio input at 440 Hz grades A, B and G and releases the track', async ({
-  page,
-}) => {
+async function microphone(page: Page) {
   await page.addInitScript(() => {
     navigator.mediaDevices.getUserMedia = async () => {
       const ctx = new AudioContext(),
@@ -187,6 +185,11 @@ test('real Web Audio input at 440 Hz grades A, B and G and releases the track', 
       return dest.stream;
     };
   });
+}
+test('real Web Audio input at 440 Hz grades A, B and G and releases the track', async ({
+  page,
+}) => {
+  await microphone(page);
   await page.goto('/');
   await open(page, score(1));
   await expect(page.locator('#title')).toHaveText('Próba głosu');
@@ -194,6 +197,13 @@ test('real Web Audio input at 440 Hz grades A, B and G and releases the track', 
   expect(await page.evaluate(() => 'track' in window)).toBe(false);
   await page.locator('#mute').click();
   await page.locator('#play').click();
+  await expect(page.locator('#count-in')).toBeVisible();
+  await expect(page.locator('#guide-tone')).toContainText('A4');
+  await expect(page.locator('#pulse')).toHaveText('2 / 4');
+  expect(await position(page)).toBe(0);
+  await expect(page.locator('.note[data-result]')).toHaveCount(0);
+  await page.locator('#tempo').fill('105');
+  await expect(page.locator('#count-in')).toBeHidden();
   const notes = page.locator('.note');
   for (const [i, result] of ['good', 'low', 'high'].entries()) {
     await expect(notes.nth(i)).toHaveAttribute('data-result', result);
@@ -207,6 +217,83 @@ test('real Web Audio input at 440 Hz grades A, B and G and releases the track', 
   await expect(page.locator('.note[data-result]')).toHaveCount(3);
   await page.locator('#clear').click();
   await expect(page.locator('.note[data-result]')).toHaveCount(0);
+});
+
+async function chooseLoop(page: Page, first: number, last: number) {
+  await page.locator('#fragment').click();
+  await page.locator('#first').fill(String(first));
+  await page.locator('#last').fill(String(last));
+  await page.getByRole('button', { name: 'Włącz pętlę' }).click();
+}
+
+test('loop both boundary bars, then disable and restore the whole timeline', async ({ page }) => {
+  await page.goto('/');
+  await chooseLoop(page, 3, 4);
+  await expect(page.locator('#fragment')).toContainText('Pętla 3–4');
+  await expect(page.locator('.bar-label.repeated')).toHaveCount(2);
+  expect(await position(page)).toBe(8);
+  await expect(page.locator('#seek')).toHaveAttribute('max', '16');
+  await page.locator('#seek').fill('15.5');
+  await page.locator('#play').click();
+  await expect(page.locator('#count-in')).toBeHidden();
+  await expect(page.locator('#bar')).toHaveText('Takt 3 z 8');
+  expect(await position(page)).toBeGreaterThanOrEqual(8);
+  await page.locator('#play').click();
+  await page.locator('#loop').click();
+  await expect(page.locator('.bar-label.repeated')).toHaveCount(0);
+  await expect(page.locator('#seek')).toHaveAttribute('max', '32');
+  await page.locator('#loop').click();
+  await open(page, score(1));
+  await expect(page.locator('#title')).toHaveText('Próba głosu');
+  await expect(page.locator('#loop')).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('each sung loop plays the selected part and six metronome ticks before grading', async ({
+  page,
+}) => {
+  await microphone(page);
+  await page.addInitScript(() => {
+    const starts: { hz: number; time: number }[] = [];
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (time = 0) {
+      starts.push({ hz: this.frequency.value, time });
+      start.call(this, time);
+    };
+    Object.assign(window, { starts });
+  });
+  await page.goto('/');
+  const fragment =
+    '<Measure><voice><TimeSig><sigN>6</sigN><sigD>8</sigD></TimeSig><Rest><durationType>quarter</durationType></Rest><Chord><durationType>half</durationType><Note><pitch>69</pitch></Note></Chord></voice></Measure>';
+  const xml = score(2)
+    .replaceAll('</Staff>', fragment + '</Staff>')
+    .replace(
+      '<pitch>69</pitch></Note></Chord></voice></Measure></Staff>',
+      '<pitch>72</pitch></Note></Chord></voice></Measure></Staff>',
+    );
+  await open(page, xml);
+  await expect(page.locator('#title')).toHaveText('Próba głosu');
+  await page.locator('#parts button').last().click();
+  await chooseLoop(page, 2, 2);
+  await page.locator('#tempo').fill('120');
+  await page.locator('#mic').click();
+  await page.locator('#play').click();
+  await expect(page.locator('#guide-tone')).toContainText('A4');
+  await page.waitForFunction(() => document.querySelector('#pulse')?.textContent === '4 / 6');
+  await expect(page.locator('.note[data-result]')).toHaveCount(0);
+  await expect(page.locator('.chosen .note[data-beat="5"]')).toHaveAttribute('data-result', 'good');
+  await expect(page.locator('#count-in')).toBeVisible();
+  await page.waitForFunction(() => document.querySelector('#pulse')?.textContent === '2 / 6');
+  expect(await position(page)).toBe(4);
+  const starts = await page.evaluate(
+    () => (window as unknown as { starts: { hz: number; time: number }[] }).starts,
+  );
+  const ticks = starts.filter((s) => s.hz > 1000);
+  expect(ticks.length).toBeGreaterThanOrEqual(8);
+  for (let i = 0; i < 6; i++) expect(ticks[i].time - ticks[0].time).toBeCloseTo(i * 0.25, 2);
+  expect(ticks[6].time - ticks[0].time).toBeCloseTo(3, 2);
+  expect(starts.filter((s) => s.hz === 440 && s.time > 0).length).toBeGreaterThanOrEqual(1);
+  await page.locator('#play').click();
+  await expect(page.locator('#count-in')).toBeHidden();
 });
 
 test('denied microphone leaves normal playback available', async ({ page }) => {
@@ -237,6 +324,13 @@ test('small screen supports choosing a part and navigating zoomed notation', asy
   await expect(page.locator('.chosen .current')).toBeInViewport();
   await page.keyboard.press('Escape');
   await expect(page.locator('#settings')).toBeVisible();
+  await chooseLoop(page, 2, 2);
+  await expect(page.locator('#fragment')).toBeInViewport();
+  await expect(page.locator('#bar')).toHaveText('Takt 2 z 8');
+  await page.locator('#fragment').click();
+  await expect(page.locator('#no-loop')).toBeInViewport();
+  await page.locator('#no-loop').click();
+  await expect(page.locator('#fragment-label')).toHaveText('Pętla');
   expect(await page.evaluate(() => document.body.scrollWidth)).toBe(375);
 });
 test('independent tabs keep separate scores, parts and tempos', async ({ context, page }) => {

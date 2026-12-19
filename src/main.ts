@@ -29,7 +29,7 @@ import {
 } from 'lucide';
 import { example } from './example.ts';
 import { parseScore, unpack, atBeat, pitchName, MAX_BYTES, type Score } from './score.ts';
-import { Player, type Mix } from './player.ts';
+import { Player, region, type Mix } from './player.ts';
 import { Microphone, deviation, verdict, median } from './pitch.ts';
 import { Sheet } from './notation.ts';
 
@@ -102,6 +102,10 @@ let request = 0,
 const sheet = new Sheet(el('sheet'), score, seek);
 const modes = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-mix]'));
 const guide = el<HTMLDialogElement>('guide');
+const editor = el<HTMLDialogElement>('loop-editor');
+let first = 1,
+  last = score.bars.length,
+  resumeAfterEdit = false;
 const labels = { good: 'Czysto', low: 'Za nisko', high: 'Za wysoko' };
 let measuring = -1,
   values: number[] = [];
@@ -185,12 +189,24 @@ function clock(seconds: number) {
 }
 function draw(force = false) {
   const beat = player.position;
-  sheet.follow(beat, force);
+  const loop = player.loop;
+  const point = loop ? Math.min(beat, loop.end - 1e-7) : beat;
+  const count = player.countIn;
+  el('count-in').hidden = !count;
+  if (count) {
+    setText(
+      'guide-tone',
+      count.pitch === undefined ? 'Tylko metronom' : 'Przygotuj się · ' + pitchName(count.pitch),
+    );
+    setText('pulse', count.number + ' / ' + count.total);
+  }
+  sheet.follow(point, force);
   range('seek', beat);
-  const bar = atBeat(score.bars, beat) ?? score.bars.at(-1)!;
+  const bar = atBeat(score.bars, point) ?? score.bars.at(-1)!;
   setText('bar', 'Takt ' + (bar.index + 1) + ' z ' + score.bars.length);
-  setText('elapsed', clock((beat * 60) / tempo));
-  setText('duration', clock((score.duration * 60) / tempo));
+  const from = loop?.start ?? 0;
+  setText('elapsed', clock(((beat - from) * 60) / tempo));
+  setText('duration', clock((((loop?.end ?? score.duration) - from) * 60) / tempo));
   input('seek').setAttribute(
     'aria-valuetext',
     el('bar').textContent! + ', ' + el('elapsed').textContent,
@@ -202,7 +218,12 @@ function tick(time: number) {
     draw();
     lastPaint = time;
   }
-  if (mic.active && time - lastRead >= 28) {
+  if (
+    mic.active &&
+    !player.countIn &&
+    player.position < (player.loop?.end ?? score.duration) &&
+    time - lastRead >= 28
+  ) {
     grade(player.position);
     lastRead = time;
   }
@@ -237,7 +258,7 @@ async function start() {
     starting = false;
     if (player.position >= score.duration && practice) clear();
     resetReading();
-    player.play();
+    player.play(practice);
     practiceUI();
     draw(true);
     frame = requestAnimationFrame(tick);
@@ -254,14 +275,23 @@ function toggle() {
   else void start();
 }
 function seek(beat: number) {
-  if (beat >= score.duration && (player.playing || starting)) pause();
+  if (player.loop) {
+    if (beat < player.loop.start - 1e-6 || beat > player.loop.end + 1e-6) {
+      notify('Wybrany takt jest poza pętlą. Zmień zakres lub wyłącz pętlę.');
+      return;
+    }
+    if (beat >= player.loop.end - 1e-6) beat = player.loop.start;
+  } else if (beat >= score.duration && (player.playing || starting)) pause();
   player.seek(beat);
   resetReading();
   draw(true);
 }
 function step(direction: number) {
   const current = atBeat(score.bars, player.position)?.index ?? score.bars.length;
-  const next = Math.max(0, Math.min(score.bars.length - 1, current + direction));
+  const next = Math.max(
+    player.loop ? first - 1 : 0,
+    Math.min(player.loop ? last - 1 : score.bars.length - 1, current + direction),
+  );
   seek(score.bars[next].start);
 }
 function setTempo(value: number) {
@@ -291,7 +321,10 @@ function load(next: Score) {
   setText('composer', score.composer);
   el('warnings').hidden = !score.warnings.length;
   setText('warnings', score.warnings.join(' '));
-  input('seek').max = String(score.duration);
+  first = 1;
+  last = score.bars.length;
+  input('first').max = input('last').max = String(last);
+  syncLoop();
   el('parts').replaceChildren(
     ...score.parts.map((name, i) => {
       const button = document.createElement('button');
@@ -311,8 +344,9 @@ function load(next: Score) {
           selected = i;
           clear();
           sheet.select(i);
-          draw(true);
           updateMix();
+          if (practice && player.playing) player.seek(player.position);
+          draw(true);
         }
       };
       return button;
@@ -405,10 +439,61 @@ for (const button of modes)
 click('play', toggle);
 click('prev', () => step(-1));
 click('next', () => step(1));
-click('loop', () => {
-  player.loop = !player.loop;
-  el('loop').setAttribute('aria-pressed', String(player.loop));
+function syncLoop() {
+  const loop = player.loop;
+  input('seek').min = String(loop?.start ?? 0);
+  input('seek').max = String(loop?.end ?? score.duration);
+  const label = first === last ? String(first) : first + '–' + last;
+  el('loop').setAttribute('aria-pressed', String(!!loop));
+  const action = loop ? 'Wyłącz pętlę' : 'Powtarzaj takty ' + label;
+  el('loop').title = action;
+  el('loop').setAttribute('aria-label', action);
+  el('fragment').classList.toggle('active', !!loop);
+  setText('fragment-label', loop ? 'Pętla ' + label : 'Pętla');
+  sheet.highlightLoop(loop ? { first, last } : undefined);
+}
+function setRepeat(enabled: boolean) {
+  player.setLoop(enabled ? region(score, first, last) : undefined);
+  resetReading();
+  syncLoop();
+  draw(true);
+}
+click('loop', () => setRepeat(!player.loop));
+function fillEditor(start: number, end: number) {
+  input('first').value = String(start);
+  input('last').value = String(end);
+  input('last').setCustomValidity('');
+}
+click('fragment', () => {
+  resumeAfterEdit = player.playing;
+  if (resumeAfterEdit || starting) pause();
+  fillEditor(first, last);
+  el('no-loop').hidden = !player.loop;
+  editor.showModal();
+  input('first').select();
 });
+click('cancel-loop', () => editor.close());
+click('whole', () => fillEditor(1, score.bars.length));
+function applyLoop(enabled: boolean) {
+  editor.close();
+  setRepeat(enabled);
+  if (resumeAfterEdit) void start();
+}
+click('no-loop', () => applyLoop(false));
+for (const id of ['first', 'last'])
+  input(id).oninput = () => {
+    input('last').setCustomValidity(
+      input('first').valueAsNumber > input('last').valueAsNumber
+        ? 'Ostatni takt nie może być wcześniejszy niż pierwszy.'
+        : '',
+    );
+  };
+el('loop-form').onsubmit = (e) => {
+  e.preventDefault();
+  first = input('first').valueAsNumber;
+  last = input('last').valueAsNumber;
+  applyLoop(true);
+};
 click('mic', () => {
   const resume = player.playing;
   if (resume || starting) pause();
@@ -431,7 +516,7 @@ function volume(value: number) {
 input('volume').oninput = () => volume(+input('volume').value);
 click('mute', () => volume(+input('volume').value ? 0 : previous));
 document.addEventListener('keydown', (e) => {
-  if (guide.open || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (guide.open || editor.open || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.key === 'Escape') {
     if (document.body.classList.contains('expanded')) expand();
     hidePanel();
@@ -456,7 +541,8 @@ document.addEventListener('keydown', (e) => {
 });
 player.onFinish = pause;
 player.onLoop = () => {
-  if (practice) clear();
+  if (practice) resetReading();
+  draw(true);
 };
 player.onFallback = () =>
   notify('Nie udało się załadować wszystkich próbek pianina. Braki zastąpi dźwięk sinusoidalny.');

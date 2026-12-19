@@ -28,6 +28,9 @@
             <p id="composer"></p>
           </div>
           <div class="tools">
+            <button id="fragment" title="Wybierz takty do powtarzania" aria-haspopup="dialog">
+              <i data-lucide="repeat"></i><span id="fragment-label">Pętla</span>
+            </button>
             <div class="zoom">
               <button id="less" aria-label="Pomniejsz" title="Pomniejsz">
                 <i data-lucide="minus"></i>
@@ -50,6 +53,9 @@
           </div>
         </div>
         <div id="warnings" hidden></div>
+        <div id="count-in" hidden>
+          <i data-lucide="metronome"></i><span id="guide-tone"></span><strong id="pulse"></strong>
+        </div>
         <div
           id="sheet"
           tabindex="0"
@@ -189,6 +195,31 @@
         </div>
       </div>
     </footer>
+    <dialog id="loop-editor" aria-labelledby="loop-title">
+      <form id="loop-form">
+        <div class="section-title">
+          <i data-lucide="repeat"></i>
+          <h2 id="loop-title">Pętla</h2>
+          <button type="button" id="cancel-loop" aria-label="Zamknij wybór taktów">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <p>Wybierz pierwszy i ostatni takt. Oba zagrają w całości.</p>
+        <div class="loop-fields">
+          <label
+            >Od taktu<input id="first" type="number" min="1" step="1" required inputmode="numeric"
+          /></label>
+          <label
+            >Do taktu<input id="last" type="number" min="1" step="1" required inputmode="numeric"
+          /></label>
+        </div>
+        <div class="loop-actions">
+          <button type="button" id="whole">Cały utwór</button>
+          <button type="submit" class="primary">Włącz pętlę</button>
+        </div>
+        <button type="button" id="no-loop">Wyłącz pętlę</button>
+      </form>
+    </dialog>
     <dialog id="guide" aria-labelledby="guide-title">
       <form method="dialog">
         <div class="section-title">
@@ -211,10 +242,16 @@
             także w trakcie śpiewania. Kliknij wartość BPM, aby wrócić do tempa utworu.
           </li>
           <li>
+            <strong>Powtarzaj fragment.</strong> Kliknij „Pętla” nad nutami, wpisz numery taktów i
+            wybierz „Włącz pętlę”. Ustaw ten sam numer w obu polach, żeby powtarzać jeden takt.
+          </li>
+          <li>
             <strong>Załóż słuchawki.</strong> Włącz „Ćwicz śpiew” i uruchom odtwarzanie. Zezwól na
-            mikrofon. Śpiewaj samodzielnie. Możesz wyciszyć pianino. Zielony znak oznacza trafienie,
-            czerwona strzałka w dół oznacza za niski dźwięk, a pomarańczowa w górę za wysoki. Bez
-            wyraźnego dźwięku nuta pozostaje bez oceny.
+            mikrofon. Przed każdym podejściem usłyszysz pierwszy dźwięk swojej partii i jeden takt
+            metronomu. Zacznij śpiewać po odliczeniu, zgodnie z nutami. Zielony znak oznacza
+            trafienie, czerwona strzałka w dół oznacza za niski dźwięk, a pomarańczowa w górę za
+            wysoki. Bez wyraźnego dźwięku nuta pozostaje bez oceny. To nie jest błąd. Przy częstych
+            brakach zwolnij tempo i sprawdź mikrofon.
           </li>
         </ol>
         <p>

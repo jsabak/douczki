@@ -162,6 +162,7 @@ main.wrap {
     0 1px 3px #24145203;
 }
 #paper {
+  position: relative;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -196,8 +197,101 @@ h1 {
   display: none;
 }
 .tools {
+  flex: none;
   gap: 14px;
   color: #565269;
+}
+#fragment {
+  border: 1px solid var(--line);
+  height: 38px;
+  gap: 7px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+#fragment svg {
+  width: 17px;
+}
+#fragment.active {
+  background: var(--tint);
+  border-color: #bca9fb;
+  color: var(--deep);
+}
+.bar-label rect {
+  fill: transparent;
+}
+.bar-label.repeated rect {
+  fill: #e2d9ff;
+}
+.bar-label.repeated .measure-number {
+  fill: var(--deep);
+  font-weight: 850;
+}
+#loop-editor {
+  width: 410px;
+}
+.loop-fields,
+.loop-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 20px;
+  font-size: 14px;
+}
+.loop-fields label {
+  font-weight: 730;
+  flex: 1;
+}
+.loop-fields input {
+  display: block;
+  margin-top: 6px;
+  border: 1px solid #c9c6d9;
+  border-radius: 9px;
+  padding: 9px 12px;
+  width: 100%;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.loop-actions button.primary {
+  margin: 0 0 0 auto;
+}
+#whole,
+#no-loop {
+  color: var(--deep);
+  padding: 10px 6px;
+}
+#no-loop {
+  width: 100%;
+  margin-top: 12px;
+  font-size: 14px;
+}
+#count-in {
+  position: absolute;
+  bottom: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: 96%;
+  padding: 10px 12px 10px 18px;
+  border-radius: 16px;
+  background: #28213f;
+  color: white;
+  box-shadow: 0 6px 24px #24145230;
+  font-size: 14px;
+}
+#count-in svg {
+  color: #c8b7ff;
+}
+#pulse {
+  padding: 5px 12px;
+  border-radius: 10px;
+  background: var(--accent);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
 }
 .zoom,
 #expand {
@@ -838,6 +932,23 @@ dialog .primary {
   }
 }
 @media (max-width: 620px) {
+  #fragment {
+    height: 33px;
+    padding: 0 8px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  #fragment svg {
+    width: 14px;
+  }
+  #count-in {
+    font-size: 12px;
+    gap: 7px;
+    bottom: 6px;
+  }
+  #pulse {
+    font-size: 16px;
+  }
   .wrap {
     padding-inline: 11px;
   }
@@ -938,7 +1049,25 @@ dialog .primary {
     height: 41px;
   }
 }
+@media (max-width: 420px) {
+  .toolbar h1 {
+    font-size: 20px;
+    letter-spacing: -0.7px;
+  }
+  #fragment svg {
+    display: none;
+  }
+  .loop-fields label {
+    min-width: 0;
+  }
+}
 @media (max-width: 380px) {
+  #loop-editor {
+    padding: 18px;
+  }
+  #loop-editor .primary {
+    padding: 0 11px;
+  }
   .transport {
     column-gap: 8px;
   }

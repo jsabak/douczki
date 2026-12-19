@@ -204,6 +204,7 @@ export class Sheet {
   private zoom = 1;
   private observer: IntersectionObserver;
   private feedback = new Map<number, Verdict>();
+  private loop?: { first: number; last: number };
   private current?: SVGGElement;
   private nodes = new Map<number, SVGGElement>();
   private onSeek: (beat: number) => void;
@@ -228,6 +229,7 @@ export class Sheet {
     this.score = score;
     this.selected = 0;
     this.feedback.clear();
+    this.loop = undefined;
     this.container.scrollTo(0, 0);
   }
   layout(zoom: number, beat: number) {
@@ -387,7 +389,11 @@ export class Sheet {
     for (const layout of bars) {
       const { bar, slots, sizes } = layout;
       const end = x + layout.width * stretch;
-      text(root, boundary + 5, 16, String(bar.index + 1), 'measure-number', 'start');
+      const number = bar.index + 1;
+      const marker = svg(root, 'g', { 'data-bar': number, class: 'bar-label' });
+      svg(marker, 'rect', { x: boundary, y: 1, width: end - boundary, height: 20, rx: 5 });
+      text(marker, boundary + 5, 16, String(number), 'measure-number', 'start');
+      this.highlightBar(marker, number);
       const positions = new Map<number, number>();
       const factor = (end - x - 12) / sizes.reduce((a, b) => a + b, 0);
       let pos = x + 6;
@@ -476,6 +482,18 @@ export class Sheet {
       );
       this.onSeek(closest.beat);
     });
+  }
+  private highlightBar(marker: Element, number: number) {
+    marker.classList.toggle(
+      'repeated',
+      !!this.loop && number >= this.loop.first && number <= this.loop.last,
+    );
+  }
+  highlightLoop(loop?: { first: number; last: number }) {
+    this.loop = loop;
+    this.container
+      .querySelectorAll<SVGGElement>('.bar-label')
+      .forEach((marker) => this.highlightBar(marker, Number(marker.dataset.bar)));
   }
   select(part: number) {
     this.selected = part;
