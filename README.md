@@ -1,0 +1,56 @@
+# Douczki
+
+Douczki pomagają chórzystom ćwiczyć swoje partie z plików MuseScore. Aplikacja działa w przeglądarce po polsku, odtwarza głosy na pianinie i ocenia intonację na urządzeniu śpiewającej osoby.
+
+**[Instrukcja dla chórzysty](INSTRUKCJA.md)** · **[Decyzje techniczne](docs/dr/DR-001-browser.md)** · **[Kontrola jakości](docs/dr/DR-003-quality.md)**
+
+## Run from source
+
+Use Node.js 24.2 or later and npm. Run these commands in the repository root.
+
+```sh
+npm ci
+npm run build
+npm start
+```
+
+Open [the local server](http://127.0.0.1:4173/). To start with a local file, use `npm start -- "path/to/score.mscz"`. The optional file is readable at `/local.mscz` by clients of this loopback server until the server stops. Omit the argument to use the original exercise. Use the file picker for a private tab-only import. Set the PORT environment variable to change the port. Stop with Ctrl+C. Restart after a production build.
+
+Use `npm run dev` for local development. The development server is separate from the local launcher. Keep personal files outside the project. Do not copy scores into public.
+
+## Verify
+
+Run `npm run check`. It checks formatting, runs Node tests, checks TypeScript, builds the site, generates notices and runs Playwright. The tests use port 4186. The configuration selects a standard Windows installation of Chrome if present. Otherwise install Chromium with `npx playwright install chromium` or set CHROME_CHANNEL to an installed channel such as msedge. Only the optional personal score test needs PSALM_145 to point to the original file. The default tests need no personal files, physical microphone, external model or account.
+
+Use `npm run package` to build `release/Douczki.zip`. The unzipped application needs Node.js for the launcher. It needs no npm installation. The license notices for runtime dependencies are in `dist/THIRD-PARTY-NOTICES.txt`. The project owner has not chosen an open source license for the application code yet.
+
+## Serve on a VM
+
+Copy the **contents of dist** to the root of a static HTTPS site. No Node process or database is required on that VM. For example, a Caddy site can serve a directory with this configuration after DNS and certificate access are ready.
+
+```caddyfile
+choir.example.org {
+    root * /srv/douczki
+    encode zstd gzip
+    file_server
+    header Permissions-Policy "microphone=(self)"
+}
+```
+
+Replace the example host and directory. Serve MP3, WOFF2, CSS and JavaScript with their usual MIME types. Do not publish the repository, development server or local launcher. Each tab loads the built-in exercise and can open a different local score. The application has no shared library or live conductor. Public visitors can access all static files.
+
+For a deployment check, open two independent tabs. Change the part and tempo in one tab. Verify that the second tab keeps its own settings. Test the microphone on the HTTPS origin with headphones. Verify that pause releases capture. See [the rehearsal decisions](docs/dr/DR-002-rehearsal.md) for limits.
+
+## Maintenance
+
+| Source | Responsibility |
+| --- | --- |
+| src/score.ts | Validate and unpack a score, normalize staves and derive beat intervals |
+| src/notation.ts | Lay out bars, draw nearby SVG systems and place the cursor and verdicts |
+| src/player.ts | Schedule samples, preserve the current beat and mix parts |
+| src/pitch.ts | Manage audio input and estimate one fundamental frequency |
+| src/main.ts | Connect controls, import, feedback and session state |
+| src/example.ts | Define the original four-part warm-up |
+| scripts/ | Serve a local build, check notices and package the release |
+
+Record changes to playback semantics, input assumptions, privacy or quality gates in a new decision report. Keep tests independent of personal scores. Read [DR-004](docs/dr/DR-004-automation.md) before configuring Jenkins or GitHub Actions.

@@ -17,6 +17,7 @@ export async function serve(port, filename) {
     '.svg': 'image/svg+xml',
     '.mp3': 'audio/mpeg',
     '.md': 'text/plain; charset=utf-8',
+    '.txt': 'text/plain; charset=utf-8',
   };
   const score = filename ? await readFile(filename) : null;
   const index = await readFile(join(dist, 'index.html'), 'utf8');
