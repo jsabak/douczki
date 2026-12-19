@@ -1,4 +1,4 @@
-import type { Score } from './score.ts';
+import { atBeat, type Score } from './score.ts';
 import { hz } from './pitch.ts';
 
 export type Mix = 'solo' | 'lead' | 'all';
@@ -7,7 +7,25 @@ export function levels(count: number, selected: number, mix: Mix) {
     mix === 'all' || i === selected ? 1 : mix === 'lead' ? 0.22 : 0,
   );
 }
-export type Sound = { part: number; midi: number; start: number; end: number };
+export type Sound = {
+  part: number;
+  midi: number;
+  start: number;
+  end: number;
+  cue?: 'accent' | 'click' | 'guide';
+};
+export type Region = { start: number; end: number };
+export function region(score: Score, first: number, last: number): Region {
+  if (
+    !Number.isInteger(first) ||
+    !Number.isInteger(last) ||
+    first < 1 ||
+    last > score.bars.length ||
+    last < first
+  )
+    throw new RangeError('Nieprawidłowy zakres taktów.');
+  return { start: score.bars[first - 1].start, end: score.bars[last - 1].end };
+}
 export function sounds(score: Score) {
   const result: Sound[] = [];
   score.tracks.forEach((track, part) => {
@@ -27,6 +45,52 @@ export function sounds(score: Score) {
   });
   return result.sort((a, b) => a.start - b.start);
 }
+
+// Each pass has its own score interval. Audio events use a continuous beat clock
+// so the scheduler can queue the next entrance before this pass has ended.
+export function planPass(
+  score: Score,
+  timeline: Sound[],
+  range: Region,
+  part: number,
+  practice: boolean,
+  origin = 0,
+) {
+  const [total, denominator] = atBeat(score.bars, range.start)!.meter;
+  const unit = 4 / denominator;
+  const entrance = origin + (practice ? total * unit : 0);
+  const end = entrance + (range.end - range.start);
+  const events: Sound[] = [];
+  const first = practice
+    ? score.tracks[part].find((n) => n.end > range.start && n.start < range.end && n.tones.length)
+    : undefined;
+  const pitch = first?.tones[0].midi;
+  if (practice) {
+    if (pitch !== undefined)
+      events.push({ part, midi: pitch, start: origin, end: entrance, cue: 'guide' });
+    for (let i = 0; i < total; i++) {
+      const start = origin + i * unit;
+      events.push({
+        part,
+        midi: i === 0 ? 91 : 84,
+        start,
+        end: start + unit,
+        cue: i === 0 ? 'accent' : 'click',
+      });
+    }
+  }
+  for (const sound of timeline) {
+    if (sound.start >= range.end) break;
+    if (sound.end <= range.start) continue;
+    events.push({
+      ...sound,
+      start: entrance + Math.max(0, sound.start - range.start),
+      end: Math.min(end, entrance + (sound.end - range.start)),
+    });
+  }
+  return { events, index: 0, origin, entrance, end, range, total, unit, pitch };
+}
+type Pass = ReturnType<typeof planPass>;
 const samples: [number, string, number][] = [
   [36, 'C2', -12],
   [43, 'G2', -9],
@@ -55,7 +119,12 @@ export class Player {
   private loading?: Promise<void>;
   private live = new Set<Live>();
   private timeline: Sound[] = [];
-  private index = 0;
+  private score!: Score;
+  private current!: Pass;
+  private next?: Pass;
+  private practice = false;
+  private repeat?: Region;
+  private stoppedAt = 0;
   private timer?: number;
   private suspendTimer?: number;
   private anchor = 0;
@@ -65,23 +134,41 @@ export class Player {
   private volume = 0.8;
   private mix: Mix = 'lead';
   private selected = 0;
-  loop = false;
+  get loop() {
+    return this.repeat;
+  }
+  setLoop(range?: Region) {
+    const resume = this.playing;
+    this.pause();
+    this.repeat = range;
+    if (range) this.stoppedAt = range.start;
+    if (resume) this.play(this.practice);
+  }
   onFinish = () => {};
   onLoop = () => {};
   onFallback = () => {};
   get playing() {
     return this.timer !== undefined;
   }
+  private get beat() {
+    return this.anchor + ((this.context!.currentTime - this.clock) * this.bpm) / 60;
+  }
+  get countIn() {
+    if (!this.playing || !this.practice) return;
+    const { origin, entrance, total, unit, pitch } = this.current;
+    const beat = this.beat;
+    if (beat < entrance) return { number: 1 + Math.floor((beat - origin) / unit), total, pitch };
+  }
   get position() {
-    if (!this.playing) return this.anchor;
-    return Math.min(
-      this.duration,
-      this.anchor + ((this.context!.currentTime - this.clock) * this.bpm) / 60,
-    );
+    if (!this.playing) return this.stoppedAt;
+    const { range, entrance } = this.current;
+    return Math.min(range.end, range.start + Math.max(0, this.beat - entrance));
   }
   load(score: Score) {
     this.pause();
-    this.anchor = 0;
+    this.stoppedAt = 0;
+    this.repeat = undefined;
+    this.score = score;
     this.duration = score.duration;
     this.timeline = sounds(score);
     this.bpm = score.bpm;
@@ -130,7 +217,7 @@ export class Player {
   }
   setTempo(bpm: number) {
     if (this.playing) {
-      this.anchor = this.position;
+      this.anchor = this.beat;
       this.clock = this.context!.currentTime;
       // Keep the attacks of sounding notes. Reschedule only future starts and tails.
       for (const item of this.live) {
@@ -142,8 +229,11 @@ export class Player {
           item.release = undefined;
         }
       }
-      this.index = this.timeline.findIndex((s) => s.start > this.anchor);
-      if (this.index < 0) this.index = this.timeline.length;
+      for (const pass of [this.current, this.next]) {
+        if (!pass) continue;
+        pass.index = pass.events.findIndex((s) => s.start > this.anchor);
+        if (pass.index < 0) pass.index = pass.events.length;
+      }
     }
     this.bpm = bpm;
     if (this.playing) this.schedule();
@@ -151,14 +241,27 @@ export class Player {
   seek(beat: number) {
     const resume = this.playing;
     this.pause();
-    this.anchor = Math.min(this.duration, Math.max(0, beat));
-    if (resume) this.play();
+    this.stoppedAt = Math.min(
+      this.repeat?.end ?? this.duration,
+      Math.max(this.repeat?.start ?? 0, beat),
+    );
+    if (resume) this.play(this.practice);
   }
-  play() {
+  play(practice: boolean) {
     if (this.playing || !this.context) return;
     window.clearTimeout(this.suspendTimer);
-    if (this.anchor >= this.duration) this.anchor = 0;
-    this.index = 0;
+    const end = this.repeat?.end ?? this.duration;
+    if (this.stoppedAt >= end) this.stoppedAt = this.repeat?.start ?? 0;
+    this.practice = practice;
+    this.anchor = 0;
+    this.current = planPass(
+      this.score,
+      this.timeline,
+      { start: this.stoppedAt, end },
+      this.selected,
+      practice,
+    );
+    this.next = undefined;
     this.clock = this.context.currentTime;
     this.timer = window.setInterval(() => this.schedule(), 25);
     this.schedule();
@@ -170,11 +273,15 @@ export class Player {
         if (!this.playing && this.context?.state === 'running') void this.context.suspend();
       }, 180);
     if (!this.playing) return;
-    this.anchor = this.position;
+    this.stoppedAt = this.position;
     window.clearInterval(this.timer);
     this.timer = undefined;
     const now = this.context!.currentTime;
     for (const item of this.live) {
+      if (item.time > now) {
+        item.source.stop();
+        continue;
+      }
       item.gain.gain.cancelScheduledValues(now);
       item.gain.gain.setTargetAtTime(0, now, 0.008);
       item.source.stop(now + 0.05);
@@ -184,21 +291,37 @@ export class Player {
   private schedule() {
     const context = this.context!;
     const now = context.currentTime,
-      beat = this.position;
-    if (beat >= this.duration) {
-      this.pause();
-      if (this.loop) {
-        this.onLoop();
-        this.play();
-      } else this.onFinish();
-      return;
-    }
+      beat = this.beat;
     const seconds = 60 / this.bpm;
-    while (this.index < this.timeline.length) {
-      const sound = this.timeline[this.index];
-      if ((sound.start - beat) * seconds > lookAhead) break;
-      this.index++;
-      if (sound.end > beat) this.start(sound, now + Math.max(0, (sound.start - beat) * seconds));
+    if (this.repeat && (this.current.end - beat) * seconds <= lookAhead) {
+      this.next ??= planPass(
+        this.score,
+        this.timeline,
+        this.repeat,
+        this.selected,
+        this.practice,
+        this.current.end,
+      );
+    }
+    if (beat >= this.current.end) {
+      if (this.next) {
+        this.current = this.next;
+        this.next = undefined;
+        this.onLoop();
+      } else {
+        this.pause();
+        this.onFinish();
+        return;
+      }
+    }
+    for (const pass of [this.current, this.next]) {
+      if (!pass) continue;
+      while (pass.index < pass.events.length) {
+        const sound = pass.events[pass.index];
+        if ((sound.start - beat) * seconds > lookAhead) break;
+        pass.index++;
+        if (sound.end > beat) this.start(sound, now + Math.max(0, (sound.start - beat) * seconds));
+      }
     }
     for (const item of this.live) {
       const end = now + (item.sound.end - beat) * seconds;
@@ -215,10 +338,35 @@ export class Player {
   private start(sound: Sound, time: number) {
     const context = this.context!,
       gain = context.createGain();
+    if (sound.cue === 'click' || sound.cue === 'accent') {
+      const tick = context.createOscillator();
+      tick.frequency.value = hz(sound.midi);
+      gain.gain.setValueAtTime(sound.cue === 'accent' ? 0.32 : 0.23, time);
+      gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.048);
+      tick.connect(gain);
+      gain.connect(this.master!);
+      tick.start(time);
+      tick.stop(time + 0.05);
+      const item = { source: tick, gain, sound, time };
+      this.live.add(item);
+      tick.onended = () => this.live.delete(item);
+      return;
+    }
     const [root, , offset] = samples.reduce((a, b) =>
       Math.abs(a[0] - sound.midi) <= Math.abs(b[0] - sound.midi) ? a : b,
     );
     const buffer = this.bank.get(root);
+    if (sound.cue === 'guide' && buffer) {
+      // Keep a quiet fundamental under the natural piano decay for long bars.
+      const tone = context.createOscillator(),
+        sustain = context.createGain();
+      tone.frequency.value = hz(sound.midi);
+      sustain.gain.value = 0.075;
+      tone.connect(sustain);
+      sustain.connect(this.channels[sound.part]);
+      tone.start(time);
+      this.live.add({ source: tone, gain: sustain, sound, time });
+    }
     let source: AudioScheduledSourceNode;
     if (buffer) {
       const piano = context.createBufferSource();
