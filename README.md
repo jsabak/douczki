@@ -47,7 +47,7 @@ For a deployment check, open two independent tabs. Change the part and tempo in 
 | --- | --- |
 | src/score.ts | Validate and unpack a score, normalize staves and derive beat intervals |
 | src/notation.ts | Lay out bars, draw nearby SVG systems and place the cursor and verdicts |
-| src/player.ts | Schedule samples, preserve the current beat and mix parts |
+| src/player.ts | Schedule samples, mix parts and plan [loops and count-ins](docs/dr/DR-005-loop-and-count-in.md) |
 | src/pitch.ts | Manage audio input and estimate one fundamental frequency |
 | src/main.ts | Connect controls, import, feedback and session state |
 | src/example.ts | Define the original four-part warm-up |

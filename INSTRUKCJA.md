@@ -16,11 +16,22 @@ Otwórz [Douczki](http://127.0.0.1:4173/) w przeglądarce. Pozostaw okno serwera
 4. Przesuń suwak **Tempo** w lewo, jeżeli trudno Ci nadążyć. Możesz to robić w czasie śpiewania. Kliknięcie liczby BPM przywraca tempo początkowe.
 5. Gdy już znasz melodię, przełącz na **Mój głos głośniej**. Pozostałe partie usłyszysz ciszej. Na koniec włącz **Wszystkie równo** i sprawdź, czy umiesz utrzymać swoją linię.
 
-Kliknięcie nuty przenosi do tego miejsca. Przyciski po bokach odtwarzania zmieniają takt. Dwie zakrzywione strzałki włączają powtarzanie całego utworu. Suwak z czasem pozwala wrócić do początku. Plus i minus zmieniają rozmiar zapisu. Ikona obok nich ukrywa panel, żeby zrobić więcej miejsca na nuty. Esc przywraca widok.
+Kliknięcie nuty przenosi do tego miejsca. Przyciski po bokach odtwarzania zmieniają takt. Suwak z czasem pozwala wrócić do początku. Plus i minus zmieniają rozmiar zapisu. Ikona obok nich ukrywa panel, żeby zrobić więcej miejsca na nuty. Esc przywraca widok.
+
+## Jak powtarzać trudny fragment
+
+1. Kliknij **Pętla** nad nutami. Wpisz numery w polach **Od taktu** i **Do taktu**. Oba takty wchodzą do pętli. Aby powtarzać tylko takt 5, wpisz 5 w obu polach.
+2. Wybierz **Włącz pętlę**. Fioletowy pasek nad nutami wskazuje zaznaczone takty. Jeśli muzyka była zatrzymana, włącz odtwarzanie. Możesz słuchać lub ćwiczyć z mikrofonem.
+3. Suwak czasu i przyciski zmiany taktu działają teraz w obrębie fragmentu. Kliknięcie nuty w pętli pozwala zacząć od niej. Kolejne powtórzenie zacznie się od pierwszego wybranego taktu.
+4. Kliknij ponownie **Pętla**, żeby zmienić zakres lub wybrać **Wyłącz pętlę**. Przycisk **Cały utwór** ustawia pierwszy i ostatni takt utworu. Potwierdź przyciskiem **Włącz pętlę**. Dwie strzałki przy odtwarzaczu szybko wyłączają i włączają ostatnio wybrany zakres.
 
 ## Jak sprawdzić intonację
 
-Załóż słuchawki, najlepiej przewodowe. Mikrofon może pomylić dźwięk głośników z Twoim głosem. Włącz **Ćwicz śpiew**, uruchom odtwarzanie i zezwól przeglądarce na dostęp do mikrofonu. Śpiewaj swoją partię. Jeśli wolisz próbę bez akompaniamentu, kliknij głośnik. Nuty nadal będą się przesuwać.
+Załóż słuchawki, najlepiej przewodowe. Mikrofon może pomylić dźwięk głośników z Twoim głosem. Włącz **Ćwicz śpiew**, uruchom odtwarzanie i zezwól przeglądarce na dostęp do mikrofonu.
+
+Przed wejściem usłyszysz pierwszy dźwięk swojej partii przez pełny takt. Metronom odliczy go w ustawionym tempie, np. cztery ćwierćnuty w 4/4 albo sześć ósemek w 6/8. Podczas odliczania możesz spróbować zaśpiewać podany dźwięk bez oceny. Po ostatnim uderzeniu poczekaj do końca taktu i wejdź zgodnie z nutami. Jeśli na początku są pauzy, odczekaj je. Jeśli cały fragment jest dla Twojego głosu pauzą, usłyszysz sam metronom na przygotowanie.
+
+Odliczenie wraca po wznowieniu próby i przed każdym powtórzeniem pętli. Kliknięcie głośnika wycisza również dźwięk przygotowawczy i metronom. Odliczenie nadal widać na ekranie.
 
 | Znak na nucie | Co słychać | Co zrobić |
 | --- | --- | --- |
@@ -31,7 +42,9 @@ Załóż słuchawki, najlepiej przewodowe. Mikrofon może pomylić dźwięk gło
 
 W panelu obok nazwy nuty zobaczysz odchylenie w centach (ct). Półton ma 100 centów. Douczki uznają odchylenie do 40 centów w obie strony za trafienie. Jeśli w jednej partii widnieją dwie nuty jednocześnie, możesz wybrać którąkolwiek z nich. Mikrofon służy do sprawdzania jednej osoby.
 
-Pauza wyłącza nasłuch. Gumka kasuje oceny. Zmiana głosu, rozpoczęcie kolejnego przebiegu po zakończeniu utworu albo otwarcie nowego pliku również je usuwa. Odświeżenie strony kończy próbę. Douczki nie zapisują nagrania i nie wysyłają otwartego przez Ciebie pliku.
+**Brak znaku nie oznacza fałszu.** Aplikacja potrzebuje dwóch wiarygodnych pomiarów wysokości w czasie jednej nuty. Pomija początek dźwięku, najwyżej 78 ms lub połowę długości nuty, jeśli to krócej. Krótka nuta, oddech, długa spółgłoska, cichy śpiew, szum albo inny głos mogą utrudnić pomiar. Rozpoznawany zakres to 60–1200 Hz. Pojedynczymi brakami nie musisz się przejmować. Jeśli znikają także oceny długich samogłosek, sprawdź mikrofon i spróbuj wolniej, w słuchawkach.
+
+Pauza wyłącza nasłuch. Gumka kasuje oceny. W pętli poprzednie oceny pozostają widoczne do chwili, gdy ponownie dojdziesz do danej nuty. Zmiana głosu, ponowny start po zakończeniu utworu albo otwarcie nowego pliku usuwa oceny. Odświeżenie strony kończy próbę. Douczki nie zapisują nagrania i nie wysyłają otwartego przez Ciebie pliku.
 
 ## Gdy coś nie działa
 
