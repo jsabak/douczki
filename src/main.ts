@@ -393,6 +393,17 @@ click('help', () => {
   pause();
   guide.showModal();
 });
+const licenses = el<HTMLDetailsElement>('licenses');
+licenses.ontoggle = async () => {
+  if (!licenses.open || el('notices').textContent) return;
+  try {
+    const response = await fetch('./THIRD-PARTY-NOTICES.txt');
+    if (!response.ok) throw new Error();
+    setText('notices', await response.text());
+  } catch {
+    notify('Nie udało się odczytać informacji o licencjach.');
+  }
+};
 click('settings', () => {
   document.body.classList.add('show-panel');
   el('close').focus();

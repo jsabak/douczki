@@ -766,6 +766,22 @@ dialog .primary {
   margin: 20px 0 0 auto;
   display: flex;
 }
+#licenses {
+  margin-top: 16px;
+  font-size: 13px;
+}
+#licenses summary {
+  cursor: pointer;
+  color: var(--deep);
+  font-weight: 750;
+}
+#notices {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 28vh;
+  overflow-y: auto;
+  font-size: 12px;
+}
 #toast,
 #drop {
   position: fixed;

@@ -11,9 +11,11 @@
     "start": "node scripts/serve.mjs",
     "build": "tsc && vite build && node scripts/notices.mjs",
     "package": "npm run build && node scripts/package.mjs",
+    "desktop": "npm run build && powershell -NoProfile -ExecutionPolicy Bypass -File desktop/build.ps1",
+    "test:desktop": "node desktop/check.mjs",
     "test": "node --test tests/*.test.ts",
     "test:e2e": "playwright test",
-    "check": "prettier --check src scripts tests *.ts index.html && npm test && npm run build && npm run test:e2e"
+    "check": "prettier --check src scripts tests desktop/*.mjs *.ts index.html && npm test && npm run build && npm run test:e2e"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
