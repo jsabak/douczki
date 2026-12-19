@@ -138,6 +138,9 @@ test('piano decodes, signals reach output, tempo and mix change during playback'
   const restart = await position(page);
   await page.locator('#play').click();
   await expect.poll(() => position(page)).toBeGreaterThan(restart);
+  await page.locator('#seek').fill('32');
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Odtwórz');
+  expect(await position(page)).toBe(32);
 });
 
 test('long scores only paint nearby systems and follow a distant seek', async ({ page }) => {

@@ -254,6 +254,7 @@ function toggle() {
   else void start();
 }
 function seek(beat: number) {
+  if (beat >= score.duration && (player.playing || starting)) pause();
   player.seek(beat);
   resetReading();
   draw(true);
