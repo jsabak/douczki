@@ -90,6 +90,7 @@ test('piano decodes, signals reach output, tempo and mix change during playback'
       return gain;
     };
     Object.assign(window, {
+      state: () => meter.context.state,
       readMix: () => gains.slice(1, 5).map((g) => Math.round(g.gain.value * 100)),
       peak: () => {
         const data = new Float32Array(2048);
@@ -131,6 +132,40 @@ test('piano decodes, signals reach output, tempo and mix change during playback'
   expect(await position(page)).toBe(paused);
   await page.locator('#next').click();
   await expect(page.locator('#bar')).toHaveText('Takt ' + (Math.floor(paused / 4) + 2) + ' z 8');
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { state: () => string }).state()))
+    .toBe('suspended');
+  const restart = await position(page);
+  await page.locator('#play').click();
+  await expect.poll(() => position(page)).toBeGreaterThan(restart);
+});
+
+test('long scores only paint nearby systems and follow a distant seek', async ({ page }) => {
+  await page.goto('/');
+  const long = score(4).replace(/<Measure>[\s\S]*?<\/Measure>/g, (bar) => bar.repeat(160));
+  await open(page, long);
+  await expect(page.locator('#bar')).toHaveText('Takt 1 z 160');
+  expect(await page.locator('.system').count()).toBeGreaterThan(20);
+  await page.locator('#seek').fill('636');
+  await expect(page.locator('.current[data-beat="636"]')).toBeInViewport();
+  await expect.poll(() => page.locator('.system svg').count()).toBeLessThan(8);
+  await page.locator('#seek').fill('0');
+  await expect(page.locator('.current[data-beat="0"]')).toBeInViewport();
+});
+
+test('missing samples fall back to an oscillator and looping restarts playback', async ({
+  page,
+}) => {
+  await page.route('**/*.mp3', (route) => route.abort());
+  await page.goto('/');
+  await open(page, score(1));
+  await expect(page.locator('#title')).toHaveText('Próba głosu');
+  await page.locator('#loop').click();
+  await page.locator('#seek').fill('3.8');
+  await page.locator('#play').click();
+  await expect(page.locator('#toast')).toContainText('sinusoidalny');
+  await expect.poll(() => position(page)).toBeLessThan(2);
+  await expect(page.locator('#play')).toHaveAttribute('aria-label', 'Pauza');
 });
 
 test('real Web Audio input at 440 Hz grades A, B and G and releases the track', async ({

@@ -157,6 +157,7 @@ function grade(beat: number) {
   }
   if (measuring !== note.id) {
     measuring = note.id;
+    sheet.unmark(note.id);
     values = [];
     setText('target', note.tones.map((t) => pitchName(t.midi)).join(' / '));
     setText('result', '…');

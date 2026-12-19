@@ -57,6 +57,7 @@ export class Player {
   private timeline: Sound[] = [];
   private index = 0;
   private timer?: number;
+  private suspendTimer?: number;
   private anchor = 0;
   private clock = 0;
   private duration = 0;
@@ -86,6 +87,7 @@ export class Player {
     this.bpm = score.bpm;
   }
   async prepare() {
+    window.clearTimeout(this.suspendTimer);
     if (!this.context) {
       const context = (this.context = new AudioContext({ latencyHint: 'interactive' }));
       this.master = context.createGain();
@@ -114,13 +116,17 @@ export class Player {
     this.selected = selected;
     this.mix = mix;
     const gains = levels(this.channels.length, selected, mix);
-    this.channels.forEach((ch, i) =>
-      ch.gain.setTargetAtTime(gains[i], this.context!.currentTime, 0.008),
-    );
+    this.channels.forEach((ch, i) => this.adjust(ch, gains[i]));
+  }
+  private adjust(node: GainNode, level: number) {
+    const now = this.context!.currentTime;
+    node.gain.cancelScheduledValues(now);
+    if (this.playing) node.gain.setTargetAtTime(level, now, 0.008);
+    else node.gain.setValueAtTime(level, now);
   }
   setVolume(value: number) {
     this.volume = value;
-    this.master?.gain.setTargetAtTime(value * 0.66, this.context!.currentTime, 0.01);
+    if (this.master) this.adjust(this.master, value * 0.66);
   }
   setTempo(bpm: number) {
     if (this.playing) {
@@ -150,6 +156,7 @@ export class Player {
   }
   play() {
     if (this.playing || !this.context) return;
+    window.clearTimeout(this.suspendTimer);
     if (this.anchor >= this.duration) this.anchor = 0;
     this.index = 0;
     this.clock = this.context.currentTime;
@@ -157,6 +164,11 @@ export class Player {
     this.schedule();
   }
   pause() {
+    window.clearTimeout(this.suspendTimer);
+    if (this.context)
+      this.suspendTimer = window.setTimeout(() => {
+        if (!this.playing && this.context?.state === 'running') void this.context.suspend();
+      }, 180);
     if (!this.playing) return;
     this.anchor = this.position;
     window.clearInterval(this.timer);

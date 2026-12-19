@@ -161,7 +161,7 @@ function drawNote(
     line(g, stem, y + (up ? low - 1 : high + 1), stem, y + tip, 1.25);
     if (flags && !beam) glyph(g, stem - 0.6, y + tip, 0xe240 + (flags - 1) * 2 + (up ? 0 : 1));
   }
-  text(g, x, y + high - (up ? 44 : 12), '', 'mark');
+  text(g, x, y - 16, '', 'mark');
   return g;
 }
 
@@ -242,7 +242,7 @@ export class Sheet {
     const padding = parseFloat(getComputedStyle(this.container).paddingLeft);
     const available = this.container.clientWidth - padding * 2;
     const scale =
-      this.zoom * (available < 600 ? Math.min(0.9, Math.max(0.69, available / 464)) : 1);
+      this.zoom * (available < 600 ? Math.min(0.9, Math.max(0.69, available / 478)) : 1);
     const width = Math.max(340, available / scale);
     const bars = this.score.bars.map(measure);
     let i = 0;
@@ -425,7 +425,12 @@ export class Sheet {
               lyric.setAttribute('lengthAdjust', 'spacingAndGlyphs');
             }
             const next = notes.slice(index + 1).find((n) => n.lyric);
-            if (note.hyphen) text(row, next ? (at + cx(next)) / 2 : end - 5, y + 73, '-', 'lyric');
+            if (note.hyphen) {
+              const center = next
+                ? (at + cx(next)) / 2 + (note.lyric.length - next.lyric.length) * 1.8
+                : end - 5;
+              text(row, center, y + 73, '-', 'lyric');
+            }
           }
           if ((note.slur || note.tones.some((t) => t.tie)) && note.tones.length) {
             const to = notes[index + 1] ? cx(notes[index + 1]) : end;
@@ -496,8 +501,9 @@ export class Sheet {
     const positions = sys.positions;
     const current = positions.findLast((p) => p.beat <= beat + 1e-6) ?? positions[0];
     const x = beat >= this.score.duration ? sys.width - 3 : current.x;
-    cursor.setAttribute('visibility', 'visible');
-    cursor.setAttribute('transform', 'translate(' + x + ' 0)');
+    if (changed) cursor.setAttribute('visibility', 'visible');
+    const transform = 'translate(' + x + ' 0)';
+    if (cursor.getAttribute('transform') !== transform) cursor.setAttribute('transform', transform);
     const note = atBeat(this.score.tracks[this.selected], beat);
     const node = note && this.nodes.get(note.id);
     if (this.current !== node) {
@@ -528,6 +534,9 @@ export class Sheet {
     if (this.feedback.get(id) === result) return;
     this.feedback.set(id, result);
     this.color(id);
+  }
+  unmark(id: number) {
+    if (this.feedback.delete(id)) this.color(id);
   }
   private color(id: number) {
     const result = this.feedback.get(id);

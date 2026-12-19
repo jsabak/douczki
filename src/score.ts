@@ -41,12 +41,15 @@ const large = 'Plik jest za duży. Wybierz partyturę do 16 MB i 500 taktów.';
 export function unpack(bytes: Uint8Array) {
   if (bytes.length > MAX_BYTES) throw new Error(large);
   if (bytes[0] === 80 && bytes[1] === 75) {
-    let count = 0;
+    let count = 0,
+      found = false;
     try {
       const entries = unzipSync(bytes, {
         filter: (entry) => {
           if (++count > 4096) throw new Error(invalid);
           if (!/^[^/\\]+\.mscx$/i.test(entry.name)) return false;
+          if (found) throw new Error(invalid);
+          found = true;
           if (entry.originalSize > MAX_BYTES) throw new Error(large);
           return true;
         },
@@ -134,7 +137,8 @@ function partLabels(score: Element, staves: Element[]) {
     const part = byStaff[i] ?? parts[i];
     const label =
       read(part, 'Instrument > longName') || read(part, 'trackName') || read(staff, 'name');
-    return names[label.toLowerCase()] ?? (label || 'Głos ' + (i + 1)).slice(0, 40);
+    const key = label.toLowerCase().replace(/\.$/, '');
+    return Object.hasOwn(names, key) ? names[key] : (label || 'Głos ' + (i + 1)).slice(0, 40);
   });
   return labels.map((label, i) =>
     labels.indexOf(label) === labels.lastIndexOf(label) ? label : label + ' ' + (i + 1),
@@ -227,7 +231,7 @@ export function parseScore(xml: string, fileName = 'Utwór'): Score {
           return tone;
         });
         if (el.tagName === 'Chord' && !tones.length) throw new Error(invalid);
-        if (++id > 30000 || tones.length > 12) throw new Error(large);
+        if (++id > 30000 || tones.length > 12 || notes.length >= 1024) throw new Error(large);
         const lyric = el.querySelector('Lyrics');
         const note: Note = {
           id,
