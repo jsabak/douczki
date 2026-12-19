@@ -1,0 +1,31 @@
+{
+  "name": "douczki",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "start": "vite preview --host 127.0.0.1",
+    "build": "tsc && vite build",
+    "test": "node --test tests/*.test.ts",
+    "test:e2e": "playwright test",
+    "check": "prettier --check src tests *.ts index.html && npm test && npm run build && npm run test:e2e"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource-variable/source-serif-4": "^5.3.2",
+    "@fontsource/bravura": "^5.3.1",
+    "fflate": "^0.8.4",
+    "lucide": "^1.94.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
+}
