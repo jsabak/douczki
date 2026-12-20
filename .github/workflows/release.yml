@@ -1,0 +1,153 @@
+name: Douczki release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag matching package.json (vMAJOR.MINOR.PATCH)'
+        required: true
+        type: string
+      commit:
+        description: 'Reviewed full main SHA with green push CI'
+        required: true
+        type: string
+      publish:
+        description: 'Create the tag and publish both ZIPs publicly'
+        type: boolean
+        default: false
+
+concurrency:
+  group: douczki-release
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      ci: ${{ steps.check.outputs.ci }}
+      tag: ${{ steps.check.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - id: check
+        name: Require reviewed main, successful push CI and a matching new version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          REVIEWED_SHA: ${{ inputs.commit }}
+          PUBLISH: ${{ inputs.publish }}
+        run: node scripts/release.mjs
+
+  build:
+    needs: verify
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  bundle:
+    needs: [verify, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      checksum: ${{ steps.bundle.outputs.checksum }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: package-*-${{ github.run_attempt }}
+          merge-multiple: true
+          path: bundle
+      - id: bundle
+        env:
+          CI_ID: ${{ needs.verify.outputs.ci }}
+          TAG: ${{ needs.verify.outputs.tag }}
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          cd bundle
+          test "$(ls -A)" = "$(printf '%s\n' Douczki-Windows-x64.zip Douczki-macOS.zip)"
+          for zip in *.zip; do
+            unzip -tq "$zip"
+            unzip -p "$zip" INSTRUKCJA.pdf | cmp - ../output/pdf/INSTRUKCJA.pdf
+          done
+          jq -n --arg repo "$GITHUB_REPOSITORY" --arg commit "$GITHUB_SHA" --arg tag "$TAG" \
+            --arg ci "$CI_ID" --arg run "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" \
+            '{repository:$repo, commit:$commit, tag:$tag, ci_run:$ci, release_run:$run, attempt:$attempt}' > provenance.json
+          sha256sum *.zip provenance.json > SHA256SUMS
+          sha256sum --strict -c SHA256SUMS
+          echo "checksum=$(sha256sum SHA256SUMS | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          {
+            echo "## $TAG · $GITHUB_SHA"
+            echo "Push CI $CI_ID"
+            echo
+            sed 's/^/    /' SHA256SUMS
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified-${{ github.run_attempt }}
+          path: bundle/
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    needs: [verify, bundle]
+    if: inputs.publish && github.ref == 'refs/heads/main' && github.repository == 'jsabak/douczki'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified-${{ github.run_attempt }}
+          path: bundle
+      - name: Verify the transfer, compare the draft, publish and check downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.verify.outputs.tag }}
+          CHECKSUM: ${{ needs.bundle.outputs.checksum }}
+        run: |
+          set -euo pipefail
+          (cd bundle && echo "$CHECKSUM  SHA256SUMS" | sha256sum --check --strict && sha256sum --check --strict SHA256SUMS)
+          test "$(find bundle -type f | wc -l)" -eq 4
+          repo="repos/$GH_REPO"
+          check_target() {
+            test "$(gh api "$repo/commits/main" --jq .sha)" = "$GITHUB_SHA"
+            gh api "$repo/git/matching-refs/tags/$TAG" |
+              jq -e --arg ref "refs/tags/$TAG" 'all(.[]; .ref != $ref)' >/dev/null
+          }
+          check_target
+          printf '%s\n\n' 'Windows x64 — rozpakuj ZIP i uruchom Douczki.exe. Wymagany WebView2. Plik EXE jest niepodpisany.' \
+            'macOS — rozpakuj ZIP i otwórz Douczki.html w Chrome. Aplikacja działa offline.' \
+            "[Instrukcja](https://github.com/$GH_REPO/blob/$GITHUB_SHA/INSTRUKCJA.md) · [Testy](https://github.com/$GH_REPO/actions/runs/$GITHUB_RUN_ID)" > notes.md
+          gh api "$repo/contents/src/releases.json?ref=$GITHUB_SHA" --jq .content | base64 -d |
+            jq -er '.[0].changes[] | "- " + .' >> notes.md
+          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Douczki $TAG" --notes-file notes.md \
+            bundle/Douczki-Windows-x64.zip bundle/Douczki-macOS.zip bundle/provenance.json bundle/SHA256SUMS
+          gh api "$repo/releases?per_page=100" | jq -e --arg tag "$TAG" --arg sha "$GITHUB_SHA" \
+            '[.[] | select(.draft and .tag_name == $tag and .target_commitish == $sha)]
+             | select(length == 1) | .[0] | select(.assets | length == 4)' > draft.json
+          for file in bundle/*; do
+            asset=$(jq -er --arg name "$(basename "$file")" '.assets[] | select(.name == $name) | .id' draft.json)
+            gh api -H 'Accept: application/octet-stream' "$repo/releases/assets/$asset" | cmp "$file" -
+          done
+          check_target
+          gh api --method PATCH "$repo/releases/$(jq -er .id draft.json)" -F draft=false --jq .html_url
+          test "$(gh api "$repo/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
+          gh release download "$TAG" --dir published
+          diff -r bundle published
