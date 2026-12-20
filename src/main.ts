@@ -6,6 +6,7 @@ import {
   createIcons,
   createElement,
   CircleQuestionMark,
+  Download,
   FolderOpen,
   Minus,
   Plus,
@@ -49,6 +50,7 @@ import { Sheet } from './notation.ts';
 createIcons({
   icons: {
     CircleHelp: CircleQuestionMark,
+    Download,
     FolderOpen,
     Minus,
     Plus,
@@ -118,6 +120,7 @@ let request = 0,
 const sheet = new Sheet(el('sheet'), score, seekWritten);
 const modes = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-mix]'));
 const guide = el<HTMLDialogElement>('guide');
+const downloads = el<HTMLDialogElement>('downloads');
 const editor = el<HTMLDialogElement>('loop-editor');
 let first = 1,
   last = score.bars.length,
@@ -454,6 +457,14 @@ click('help', () => {
   pause();
   guide.showModal();
 });
+// The standalone HTML runs from disk and WebView2 blocks external navigation.
+if (location.protocol !== 'file:' && location.origin !== 'https://douczki.invalid') {
+  el('download').hidden = false;
+  click('download', () => {
+    pause();
+    downloads.showModal();
+  });
+}
 setText('version', version);
 const dateFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'long', timeZone: 'UTC' });
 for (const release of releases) {
@@ -639,7 +650,7 @@ function volume(value: number) {
 input('volume').oninput = () => volume(+input('volume').value);
 click('mute', () => volume(+input('volume').value ? 0 : previous));
 document.addEventListener('keydown', (e) => {
-  if (guide.open || editor.open || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (guide.open || downloads.open || editor.open || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.key === 'Escape') {
     if (document.body.classList.contains('expanded')) expand();
     hidePanel();

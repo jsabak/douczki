@@ -15,6 +15,16 @@
           <button id="help" aria-label="Jak ćwiczyć?">
             <i data-lucide="circle-help"></i><span>Jak ćwiczyć?</span>
           </button>
+          <button
+            id="download"
+            aria-label="Pobierz Douczki"
+            aria-haspopup="dialog"
+            aria-controls="downloads"
+            title="Pobierz Douczki na Windows lub macOS"
+            hidden
+          >
+            <i data-lucide="download"></i><span>Pobierz</span>
+          </button>
           <button id="open" class="primary"><i data-lucide="folder-open"></i>Otwórz utwór</button>
           <input type="file" id="file" accept=".mscz,.mscx" hidden />
         </div>
@@ -227,6 +237,34 @@
         </div>
         <button type="button" id="no-loop">Wyłącz pętlę</button>
       </form>
+    </dialog>
+    <dialog id="downloads" aria-labelledby="downloads-title">
+      <form method="dialog" class="section-title">
+        <h2 id="downloads-title">Pobierz Douczki</h2>
+        <button aria-label="Zamknij pobieranie"><i data-lucide="x"></i></button>
+      </form>
+      <p>Wybierz system, aby pobrać z GitHuba najnowszą wersję do ćwiczeń bez internetu.</p>
+      <a
+        href="https://github.com/jsabak/douczki/releases/latest/download/Douczki-Windows-x64.zip"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <strong>Windows x64</strong>
+        <span><i data-lucide="download"></i>ZIP</span>
+        <small
+          >Rozpakuj ZIP i uruchom <b>Douczki.exe</b>. Wymagany jest WebView2. Plik EXE jest
+          niepodpisany.</small
+        >
+      </a>
+      <a
+        href="https://github.com/jsabak/douczki/releases/latest/download/Douczki-macOS.zip"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <strong>macOS</strong>
+        <span><i data-lucide="download"></i>ZIP</span>
+        <small>Rozpakuj ZIP i otwórz plik <b>Douczki.html</b> w Chrome.</small>
+      </a>
     </dialog>
     <dialog id="guide" aria-labelledby="guide-title">
       <form method="dialog">
