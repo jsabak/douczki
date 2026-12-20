@@ -22,8 +22,8 @@ expect(
   (await readFile(join('release', version, 'Douczki.exe'))).equals(archive['Douczki.exe']),
 ).toBe(true);
 expect((await readFile('output/pdf/INSTRUKCJA.pdf')).equals(archive['INSTRUKCJA.pdf'])).toBe(true);
-const parent = await realpath('.local/native');
-const testRoot = await mkdtemp(join(parent, 'run-'));
+const parent = await realpath(join(process.env.LOCALAPPDATA, 'Temp'));
+const testRoot = await mkdtemp(join(parent, 'douczki-run-'));
 const profile = join(testRoot, 'profile');
 const folder = join(testRoot, 'Pusta próba');
 await mkdir(folder);
@@ -33,18 +33,21 @@ const args = process.env.PSALM_145 ? [resolve(process.env.PSALM_145)] : [];
 const child = spawn(app, args, {
   cwd: folder,
   windowsHide: true,
-  stdio: 'ignore',
+  stdio: ['ignore', 'inherit', 'inherit'],
   env: {
     ...process.env,
     WEBVIEW2_USER_DATA_FOLDER: profile,
     WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:
-      '--remote-debugging-port=0 --use-fake-device-for-media-stream --use-fake-ui-for-media-stream',
+      '--remote-debugging-port=0 --use-fake-device-for-media-stream --use-fake-ui-for-media-stream' +
+      (process.env.GITHUB_ACTIONS
+        ? ' --disable-gpu --enable-logging --log-file=' + join(testRoot, 'webview.log')
+        : ''),
   },
 });
 let browser;
 try {
   let port;
-  for (let i = 0; i < 100 && !port; i++) {
+  for (let i = 0; i < 200 && !port; i++) {
     await delay(120);
     if (child.exitCode !== null)
       throw new Error('Douczki exited during initialization: ' + child.exitCode);
@@ -54,7 +57,17 @@ try {
       );
     } catch {}
   }
-  if (!port) throw new Error('Cannot reach the test WebView in ' + testRoot);
+  if (!port) {
+    console.error('Test profile', await readdir(profile).catch(() => []));
+    console.error('WebView data', await readdir(join(profile, 'EBWebView')).catch(() => []));
+    if (process.env.GITHUB_ACTIONS) {
+      const log = await readFile(join(testRoot, 'webview.log'), 'utf8').catch(
+        () => 'No WebView2 log file.',
+      );
+      console.error(log.slice(-1600));
+    }
+    throw new Error('Cannot reach the test WebView in ' + testRoot);
+  }
   browser = await chromium.connectOverCDP('http://127.0.0.1:' + port, { timeout: 10000 });
   const context = browser.contexts()[0];
   const page = context.pages()[0] ?? (await context.waitForEvent('page', { timeout: 5000 }));
@@ -129,7 +142,10 @@ try {
 } finally {
   await browser?.close();
   if (child.exitCode === null) child.kill();
-  if (testRoot.startsWith(join(parent, 'run-')) && (await realpath(testRoot)) === testRoot) {
+  if (
+    testRoot.startsWith(join(parent, 'douczki-run-')) &&
+    (await realpath(testRoot)) === testRoot
+  ) {
     await rm(testRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }).catch(
       () => console.warn('Test profile still in use: ' + testRoot),
     );

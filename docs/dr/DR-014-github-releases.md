@@ -12,7 +12,7 @@ The [release procedure](../RELEASES.md) requires a manual dispatch from main wit
 
 ## Windows runner
 
-Use Windows Server 2022 with Visual Studio 2022. On the [Server 2025 run](https://github.com/jsabak/douczki/actions/runs/50663637131), the runtime was installed but the isolated WebView2 profile never yielded a debugging port. [Runner image issue 14738](https://github.com/actions/runner-images/issues/14738) reports a similar symptom with WebDriver. Recheck the real EXE before changing the runner image.
+Test on Windows Server 2025. The initial [Server 2025 run](https://github.com/jsabak/douczki/actions/runs/50663637131) and [Server 2022 run](https://github.com/jsabak/douczki/actions/runs/50663878097) timed out waiting for the debugging port. Use a fresh profile in the current user's local temporary folder on each run. Restrict additional WebView2 logging to CI. Do not change the distributed host's browser options.
 
 ## Limits
 

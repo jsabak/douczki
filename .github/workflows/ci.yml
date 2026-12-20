@@ -24,7 +24,7 @@ jobs:
       matrix:
         include:
           - platform: Windows x64
-            runner: windows-2022 # See DR-014 for the WebView2 check on Server 2025
+            runner: windows-2025
             archive: Douczki-Windows-x64.zip
           - platform: macOS offline
             runner: macos-15
