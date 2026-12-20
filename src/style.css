@@ -609,6 +609,28 @@ h2 {
 #mic[aria-checked='true']:before {
   transform: translateX(17px);
 }
+#bluetooth-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+}
+#bluetooth-option input {
+  accent-color: var(--accent);
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin: 1px 0;
+}
+#bluetooth-option small {
+  display: block;
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: 550;
+}
 #status,
 dialog p {
   font-size: 14px;

@@ -288,7 +288,7 @@ test('missing samples fall back to an oscillator and looping restarts playback',
 
 async function microphone(page: Page) {
   await page.addInitScript(() => {
-    navigator.mediaDevices.getUserMedia = async () => {
+    navigator.mediaDevices.getUserMedia = async (constraints) => {
       const ctx = new AudioContext(),
         dest = ctx.createMediaStreamDestination(),
         sine = ctx.createOscillator();
@@ -296,11 +296,74 @@ async function microphone(page: Page) {
       sine.connect(dest);
       sine.start();
       await ctx.resume();
-      Object.assign(window, { track: dest.stream.getAudioTracks()[0], sine });
+      Object.assign(window, {
+        track: dest.stream.getAudioTracks()[0],
+        sine,
+        audio: constraints?.audio,
+      });
       return dest.stream;
     };
   });
 }
+
+test('Android opens output after capture, switches Bluetooth mode and restores playback', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await microphone(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgent', { value: 'Android Chrome' });
+    const original = AudioContext.prototype.createGain;
+    let meter: AnalyserNode | undefined;
+    AudioContext.prototype.createGain = function () {
+      const gain = original.call(this);
+      if (meter?.context !== this) {
+        const previous = meter;
+        const output = (meter = this.createAnalyser());
+        gain.connect(output);
+        const { track, audio } = window as unknown as {
+          track?: MediaStreamTrack;
+          audio?: MediaTrackConstraints;
+        };
+        Object.assign(window, {
+          readOutput() {
+            const data = new Float32Array(2048);
+            output.getFloatTimeDomainData(data);
+            return {
+              capture:
+                track?.readyState === 'live'
+                  ? audio?.echoCancellation
+                    ? 'bluetooth'
+                    : 'raw'
+                  : 'off',
+              signal: Math.max(...data) > 0.005,
+              previous: previous?.context.state,
+            };
+          },
+        });
+      }
+      return gain;
+    };
+  });
+  const output = () =>
+    page.evaluate(() => (window as unknown as { readOutput(): object }).readOutput());
+  await page.goto('/');
+  await page.locator('#tempo').fill('160');
+  await page.locator('#play').click();
+  await expect.poll(() => position(page)).toBeGreaterThan(0.1);
+  await page.locator('#settings').click();
+  await page.locator('#mic').click();
+  await expect.poll(output).toEqual({ capture: 'raw', signal: true, previous: 'closed' });
+  await page.getByLabel(/Tryb Bluetooth/).check();
+  await expect.poll(output).toEqual({ capture: 'bluetooth', signal: true, previous: 'closed' });
+  await expect(page.locator('#count-in')).toBeHidden();
+  await expect.poll(output).toEqual({ capture: 'bluetooth', signal: true, previous: 'closed' });
+  await page.locator('#mic').click();
+  await expect.poll(output).toEqual({ capture: 'off', signal: true, previous: 'closed' });
+  await page.locator('#close').click();
+  await page.locator('#play').click();
+});
+
 test('real Web Audio input at 440 Hz grades A, B and G and releases the track', async ({
   page,
 }) => {
@@ -309,6 +372,7 @@ test('real Web Audio input at 440 Hz grades A, B and G and releases the track', 
   await open(page, score(1));
   await expect(page.locator('#title')).toHaveText('Próba głosu');
   await page.locator('#mic').click();
+  await expect(page.locator('#bluetooth-option')).toBeHidden();
   expect(await page.evaluate(() => 'track' in window)).toBe(false);
   await page.locator('#mute').click();
   await page.locator('#play').click();

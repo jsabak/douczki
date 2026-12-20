@@ -75,7 +75,7 @@ export class Microphone {
   get active() {
     return !!this.stream;
   }
-  async open(context: AudioContext, onLost: () => void) {
+  async open(onLost: () => void, bluetooth: boolean) {
     this.close();
     const localFile = location.protocol === 'file:';
     if (!navigator.mediaDevices?.getUserMedia)
@@ -88,7 +88,8 @@ export class Microphone {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
-          echoCancellation: false,
+          // Echo cancellation can make Android use the headset communication route.
+          echoCancellation: bluetooth,
           noiseSuppression: false,
           autoGainControl: false,
           channelCount: 1,
@@ -105,11 +106,6 @@ export class Microphone {
           onLost();
         }
       };
-      this.source = context.createMediaStreamSource(stream);
-      this.analyser = context.createAnalyser();
-      this.analyser.fftSize = context.sampleRate > 64000 ? 8192 : 4096;
-      this.buffer = new Float32Array(this.analyser.fftSize);
-      this.source.connect(this.analyser);
       return true;
     } catch (error) {
       if (this.request !== request) return false;
@@ -122,6 +118,14 @@ export class Microphone {
         );
       throw new Error('Nie można uruchomić mikrofonu. Sprawdź podłączenie i ustawienia wejścia.');
     }
+  }
+  connect(context: AudioContext) {
+    if (!this.stream) return;
+    this.source = context.createMediaStreamSource(this.stream);
+    this.analyser = context.createAnalyser();
+    this.analyser.fftSize = context.sampleRate > 64000 ? 8192 : 4096;
+    this.buffer = new Float32Array(this.analyser.fftSize);
+    this.source.connect(this.analyser);
   }
   read() {
     if (!this.analyser) return null;
