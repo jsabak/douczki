@@ -2,7 +2,7 @@
 
 Douczki pomagają chórzystom ćwiczyć swoje partie z plików MuseScore. Aplikacja działa w przeglądarce po polsku, odtwarza głosy na pianinie i ocenia intonację na urządzeniu śpiewającej osoby.
 
-**[Instrukcja dla chórzysty](INSTRUKCJA.md)** · **[Decyzje techniczne](docs/dr/DR-001-browser.md)** · **[Kontrola jakości](docs/dr/DR-003-quality.md)**
+**[Instrukcja dla chórzysty](INSTRUKCJA.md)** · **[Instrukcja PDF](output/pdf/INSTRUKCJA.pdf)** · **[Decyzje techniczne](docs/dr/DR-001-browser.md)** · **[Kontrola jakości](docs/dr/DR-003-quality.md)**
 
 ## Windows desktop
 
@@ -11,6 +11,8 @@ Run `release/Douczki.exe` directly or extract `release/Douczki-Windows-x64.zip`.
 To build on Windows x64, install Node.js 24.2 or later, Windows PowerShell 5.1 and Visual Studio 2022 Build Tools with Desktop development with C++ and the Windows SDK. Run `npm ci`, then `npm run desktop`. The build verifies the pinned Microsoft WebView2 SDK package, links the static loader and embeds the web build. The first build needs NuGet access. The SDK cache is in `.local/native`.
 
 Run `npm run test:desktop` on a Windows desktop after building the EXE. It copies only the EXE to an empty folder, uses an isolated WebView2 profile, a temporary local automation port and synthetic microphone input. Set PSALM_145 to exercise startup file handling. The normal EXE uses no automation switches. See [DR-006](docs/dr/DR-006-windows.md).
+
+The desktop build writes the EXE and Windows ZIP to `release/<version>/` first. Use these files when Windows locks an older copy directly under `release/`.
 
 ## Run the web version from source
 
@@ -59,11 +61,21 @@ For a deployment check, open two independent tabs. Change the part and tempo in 
 | --- | --- |
 | src/score.ts | Validate and unpack a score, normalize staves and derive beat intervals |
 | src/navigation.ts | Read signs and plan [repeats, endings and jumps](docs/dr/DR-007-navigation.md) within the selected bars |
+| src/layout.ts | [Balance written measures across systems](docs/dr/DR-008-layout.md) and apply author breaks |
 | src/notation.ts | Lay out bars, draw nearby SVG systems and place the cursor and verdicts |
 | src/player.ts | Schedule samples, mix parts and plan [loops and count-ins](docs/dr/DR-005-loop-and-count-in.md) |
 | src/pitch.ts | Manage audio input and estimate one fundamental frequency |
 | src/main.ts | Connect controls, import, feedback and session state |
 | src/example.ts | Define the original four-part warm-up |
+| src/releases.json | Supply Polish release notes for the offline history dialog |
 | scripts/ | Serve a local build, check notices and package the release |
 
 Record changes to playback semantics, input assumptions, privacy or quality gates in a new decision report. Keep tests independent of personal scores. Read [DR-004](docs/dr/DR-004-automation.md) before configuring Jenkins or GitHub Actions.
+
+## Release a version
+
+Apply [DR-009](docs/dr/DR-009-releases.md). Run `npm version minor --no-git-tag-version` for compatible features. Use `patch` for a fix or `major` for a breaking release. Add the new version, release date and Polish notes at the top of `src/releases.json`. Refresh the PDF. Run `npm run check`, `npm run package`, `npm run desktop` and `npm run test:desktop`. The app and EXE use the version in `package.json`. Verify the ZIP contents before distribution.
+
+### Refresh the PDF
+
+Run `python scripts/manual.py` from the project root after changing the version or the Polish manual. Use ReportLab 4.4.10. The script reads NotoSans-Regular.ttf, NotoSans-Bold.ttf, NotoSerif-Bold.ttf and DejaVuSans.ttf from `C:/Windows/Fonts` or the directory in MANUAL_FONTS. It formats the specific sections and table in INSTRUKCJA.md. Update the layout if their structure changes. Review all six pages and the links. Commit the PDF with the source. Both ZIP builds use the stored PDF and need no Python installation.

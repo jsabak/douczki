@@ -1,5 +1,7 @@
 import './style.css';
 import licenseText from '../LICENSE?raw';
+import { version } from '../package.json';
+import releases from './releases.json';
 import {
   createIcons,
   createElement,
@@ -11,6 +13,7 @@ import {
   Minimize,
   UsersRound,
   Headphones,
+  History,
   Mic,
   ArrowDown,
   ArrowUp,
@@ -52,6 +55,7 @@ createIcons({
     Maximize,
     UsersRound,
     Headphones,
+    History,
     Mic,
     ArrowDown,
     ArrowUp,
@@ -428,6 +432,31 @@ click('help', () => {
   pause();
   guide.showModal();
 });
+setText('version', version);
+const dateFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'long', timeZone: 'UTC' });
+for (const release of releases) {
+  const entry = document.createElement('section');
+  const heading = document.createElement('h3');
+  heading.textContent = release.version;
+  if (release.version === version) {
+    const current = document.createElement('span');
+    current.textContent = 'Twoja wersja';
+    heading.append(current);
+  }
+  const date = document.createElement('time');
+  date.dateTime = release.date;
+  date.textContent = dateFormat.format(new Date(release.date));
+  heading.append(date);
+  const list = document.createElement('ul');
+  for (const change of release.changes) {
+    const item = document.createElement('li');
+    item.textContent = change;
+    list.append(item);
+  }
+  entry.append(heading, list);
+  el('release-list').append(entry);
+}
+click('history', () => el<HTMLDialogElement>('releases').showModal());
 const licenses = el<HTMLDetailsElement>('licenses');
 setText('app-license', licenseText);
 licenses.ontoggle = async () => {

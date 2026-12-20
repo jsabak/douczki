@@ -1,5 +1,6 @@
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { extname } from 'node:path';
+import { version } from '../scripts/version.mjs';
 
 const dist = new URL('../dist/', import.meta.url);
 const build = new URL('../.local/native/', import.meta.url);
@@ -22,6 +23,29 @@ await writeFile(
   [notices, 'Microsoft WebView2 SDK', ...sdk].join('\n\n'),
 );
 const resources = ['1 ICON "../../desktop/Douczki.ico"'];
+const numericVersion = version.replaceAll('.', ',') + ',0';
+resources.push(`1 VERSIONINFO
+ FILEVERSION ${numericVersion}
+ PRODUCTVERSION ${numericVersion}
+ FILEOS 0x40004
+ FILETYPE 0x1
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "041504B0"
+  BEGIN
+   VALUE "FileDescription", "Douczki"
+   VALUE "ProductName", "Douczki"
+   VALUE "OriginalFilename", "Douczki.exe"
+   VALUE "FileVersion", "${version}"
+   VALUE "ProductVersion", "${version}"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x0415, 1200
+ END
+END`);
 const catalog = [];
 for (const entry of (await readdir(dist, { recursive: true })).sort()) {
   const name = entry.replaceAll('\\', '/');

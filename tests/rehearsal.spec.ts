@@ -1,5 +1,43 @@
 import { test, expect, type Page } from '@playwright/test';
 import { zipSync, strToU8 } from 'fflate';
+import manifest from '../package.json' with { type: 'json' };
+import releases from '../src/releases.json' with { type: 'json' };
+import { readFileSync } from 'node:fs';
+
+const { version } = manifest;
+
+test('help provides an offline version history beside the project and dependency licenses', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.goto('/');
+  await page.locator('#help').click();
+  await expect(page.locator('#version')).toHaveText(version);
+  const history = page.locator('#history');
+  await history.scrollIntoViewIfNeeded();
+  const licenseLink = page.locator('#licenses summary');
+  const a = await licenseLink.boundingBox(),
+    b = await history.boundingBox();
+  expect(a!.x + a!.width).toBeLessThanOrEqual(b!.x);
+  expect(a!.y).toBeCloseTo(b!.y, 0);
+  await history.click();
+  await expect(page.locator('#releases')).toBeVisible();
+  await expect(page.locator('#release-list section')).toHaveCount(releases.length);
+  await expect(page.locator('#release-list h3').first()).toContainText(version);
+  await expect(page.locator('#release-list li').first()).toHaveText(releases[0].changes[0]);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#releases')).toBeHidden();
+  await expect(history).toBeFocused();
+  await licenseLink.click();
+  await expect(page.locator('#app-license')).toHaveText(readFileSync('LICENSE', 'utf8'));
+  await expect(page.locator('#notices')).toContainText('fflate');
+  await history.click();
+  await page.locator('#releases .primary').click();
+  await expect(page.locator('#licenses')).toHaveAttribute('open', '');
+  await expect(page.locator('#guide')).toBeVisible();
+  await page.locator('#guide .primary').click();
+  await expect(page.locator('#guide')).toBeHidden();
+});
 
 const score = (count: number, notes = [69, 71, 67, 69]) => `<museScore version="4.70"><Score>
 <metaTag name="workTitle">Próba głosu</metaTag>

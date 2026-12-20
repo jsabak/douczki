@@ -268,25 +268,40 @@
           Plik i głos pozostają w tej karcie. Aplikacja nie nagrywa śpiewu. Pauza wyłącza nasłuch.
           Odświeżenie strony usuwa postęp.
         </p>
-        <details id="licenses">
-          <summary>Źródła i licencje</summary>
-          <div class="license-text" tabindex="0">
-            <p><strong>Douczki · licencja MIT</strong></p>
-            <p>
-              Każdy może używać, zmieniać i rozpowszechniać Douczki, także komercyjnie. Przy
-              przekazywaniu kopii lub znacznej części programu zachowaj informację o prawach
-              autorskich i treść licencji.
-            </p>
-            <pre id="app-license"></pre>
-            <p><strong>Materiały z innych źródeł</strong></p>
-            <p>
-              Próbki fortepianu, fonty i biblioteki mają własne warunki użytkowania. Licencja
-              Douczek nie obejmuje otwieranych przez Ciebie partytur.
-            </p>
-            <pre id="notices"></pre>
-          </div>
-        </details>
+        <div class="guide-links">
+          <details id="licenses">
+            <summary>Źródła i licencje</summary>
+            <div class="license-text" tabindex="0">
+              <p><strong>Douczki · licencja MIT</strong></p>
+              <p>
+                Każdy może używać, zmieniać i rozpowszechniać Douczki, także komercyjnie. Przy
+                przekazywaniu kopii lub znacznej części programu zachowaj informację o prawach
+                autorskich i treść licencji.
+              </p>
+              <pre id="app-license"></pre>
+              <p><strong>Materiały z innych źródeł</strong></p>
+              <p>
+                Próbki fortepianu, fonty i biblioteki mają własne warunki użytkowania. Licencja
+                Douczek nie obejmuje otwieranych przez Ciebie partytur.
+              </p>
+              <pre id="notices"></pre>
+            </div>
+          </details>
+          <button id="history" type="button" aria-haspopup="dialog" aria-controls="releases">
+            <i data-lucide="history"></i>Historia wersji <span id="version"></span>
+          </button>
+        </div>
         <button class="primary">Rozumiem</button>
+      </form>
+    </dialog>
+    <dialog id="releases" aria-labelledby="releases-title">
+      <form method="dialog">
+        <div class="section-title">
+          <h2 id="releases-title">Historia wersji</h2>
+          <button aria-label="Zamknij historię wersji"><i data-lucide="x"></i></button>
+        </div>
+        <div id="release-list"></div>
+        <button class="primary">Wróć do pomocy</button>
       </form>
     </dialog>
     <div id="toast" role="alert" hidden></div>

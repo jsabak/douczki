@@ -1,6 +1,6 @@
 {
   "name": "douczki",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "start": "node scripts/serve.mjs",
-    "build": "tsc && vite build && node scripts/notices.mjs",
+    "build": "node scripts/version.mjs && tsc && vite build && node scripts/notices.mjs",
     "package": "npm run build && node scripts/package.mjs",
     "desktop": "npm run build && powershell -NoProfile -ExecutionPolicy Bypass -File desktop/build.ps1",
     "test:desktop": "node desktop/check.mjs",

@@ -800,14 +800,88 @@ dialog .primary {
   margin: 20px 0 0 auto;
   display: flex;
 }
-#licenses {
+.guide-links {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   margin-top: 16px;
   font-size: 13px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
 }
-#licenses summary {
+#licenses {
+  grid-area: 1 / 1 / 2 / -1;
+  min-width: 0;
+}
+#licenses summary,
+#history {
   cursor: pointer;
   color: var(--deep);
   font-weight: 750;
+  line-height: 34px;
+  width: fit-content;
+}
+#history {
+  grid-area: 1 / 2;
+  align-self: start;
+  gap: 6px;
+}
+#history svg {
+  width: 16px;
+  height: 16px;
+}
+#version,
+#release-list h3 span {
+  background: var(--tint);
+  color: var(--deep);
+  border-radius: 6px;
+  padding: 3px 7px;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 750;
+}
+#release-list h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 10px;
+  font-size: 18px;
+}
+#release-list time {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dim);
+}
+#release-list section + section {
+  border-top: 1px solid var(--line);
+}
+#release-list ul {
+  font-size: 15px;
+  line-height: 1.55;
+  margin: 0 0 18px;
+  padding-left: 19px;
+}
+#release-list li::marker {
+  color: var(--accent);
+}
+@media (max-width: 430px) {
+  #guide,
+  #releases {
+    padding: 16px;
+  }
+  #history svg {
+    display: none;
+  }
+  #release-list time {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 360px) {
+  .guide-links {
+    display: flex;
+    flex-direction: column;
+  }
 }
 .license-text {
   max-height: 28vh;

@@ -1,0 +1,22 @@
+[
+  {
+    "version": "0.2.0",
+    "date": "2026-12-20",
+    "changes": [
+      "Takty są równiej rozłożone między wierszami. Przy zmianie rozmiaru okna Douczki uwzględniają podziały zapisane w MuseScore.",
+      "W pomocy możesz sprawdzić numer wersji i przeczytać, co się zmieniło.",
+      "Obie paczki ZIP zawierają instrukcję w formacie PDF do czytania i wydruku.",
+      "Douczki są dostępne na licencji MIT. Jej treść znajdziesz w sekcji „Źródła i licencje”."
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "date": "2026-12-19",
+    "changes": [
+      "Otwieraj pliki MuseScore i słuchaj swojej partii solo, na tle chóru lub z całym zespołem.",
+      "Zmieniaj tempo i ćwicz wybrane takty w pętli. Kursor podąża za repryzami, woltami i skokami.",
+      "Z mikrofonem usłyszysz dźwięk początkowy i metronom, a kolory nut podpowiedzą, czy trafiasz w dźwięki.",
+      "Korzystaj z Douczek w przeglądarce lub w aplikacji Windows bez serwera."
+    ]
+  }
+]

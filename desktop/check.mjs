@@ -6,6 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { resolve, join } from 'node:path';
 import { chromium, expect } from '@playwright/test';
 import { example } from '../src/example.ts';
+import { version } from '../scripts/version.mjs';
 
 if (process.platform !== 'win32') throw new Error('Run this test on a Windows desktop agent.');
 const parent = await realpath('.local/native');
@@ -14,7 +15,7 @@ const profile = join(testRoot, 'profile');
 const folder = join(testRoot, 'Pusta próba');
 await mkdir(folder);
 const app = join(folder, 'Douczki.exe');
-await copyFile('release/Douczki.exe', app);
+await copyFile(join('release', version, 'Douczki.exe'), app);
 const args = process.env.PSALM_145 ? [resolve(process.env.PSALM_145)] : [];
 const child = spawn(app, args, {
   cwd: folder,
@@ -66,7 +67,12 @@ try {
   expect(info.origin).toBe('https://douczki.invalid');
   expect(info.secure && info.microphone && info.font).toBe(true);
   await page.locator('#help').click();
+  await expect(page.locator('#version')).toHaveText(version);
+  await page.locator('#history').click();
+  await expect(page.locator('#release-list h3').first()).toContainText(version);
+  await page.keyboard.press('Escape');
   await page.locator('#licenses summary').click();
+  await expect(page.locator('#app-license')).toContainText('MIT License');
   await expect(page.locator('#notices')).toContainText('Microsoft WebView2 SDK');
   await page.keyboard.press('Escape');
   await page.locator('#file').setInputFiles({

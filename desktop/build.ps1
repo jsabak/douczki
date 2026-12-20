@@ -20,5 +20,22 @@ if (!$vs) { throw 'Install Visual Studio Build Tools with Desktop development wi
 if ($LASTEXITCODE -ne 0) { throw 'Cannot prepare desktop assets.' }
 & "$PSScriptRoot\build.cmd" "$vs\VC\Auxiliary\Build\vcvars64.bat"
 if ($LASTEXITCODE -ne 0) { throw 'Desktop compilation failed.' }
-Compress-Archive -LiteralPath 'release/Douczki.exe', 'INSTRUKCJA.md', 'dist/LICENSE.txt', "$work/THIRD-PARTY-NOTICES.txt" -DestinationPath 'release/Douczki-Windows-x64.zip' -Force
-Get-Item -LiteralPath 'release/Douczki.exe','release/Douczki-Windows-x64.zip' | Select-Object Name, Length
+$appVersion = (Get-Content 'package.json' -Raw | ConvertFrom-Json).version
+$info = (Get-Item "$work/Douczki.exe").VersionInfo
+if ($info.ProductVersion -ne $appVersion -or $info.FileVersion -ne $appVersion) {
+    throw 'Windows version resources do not match package.json.'
+}
+$releaseDir = "release/$appVersion"
+New-Item -ItemType Directory -Force $releaseDir | Out-Null
+$app = "$releaseDir/Douczki.exe"
+Copy-Item -LiteralPath "$work/Douczki.exe" -Destination $app -Force
+$zip = "$releaseDir/Douczki-Windows-x64.zip"
+Compress-Archive -LiteralPath $app, 'INSTRUKCJA.md', 'output/pdf/INSTRUKCJA.pdf', 'dist/LICENSE.txt', "$work/THIRD-PARTY-NOTICES.txt" -DestinationPath $zip -Force
+foreach ($artifact in @($app,$zip)) {
+    try {
+        Copy-Item -LiteralPath $artifact -Destination 'release' -Force
+    } catch [System.IO.IOException] {
+        Write-Warning "Cannot replace the copy in release. Use $artifact instead. $($_.Exception.Message)"
+    }
+}
+Get-Item -LiteralPath $app,$zip | Select-Object FullName, Length
