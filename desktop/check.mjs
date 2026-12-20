@@ -83,6 +83,7 @@ try {
   });
   console.log(info);
   expect(info.origin).toBe('https://douczki.invalid');
+  await expect(page.locator('#download')).toBeHidden();
   expect(info.secure && info.microphone && info.font).toBe(true);
   await page.locator('#help').click();
   await expect(page.locator('#version')).toHaveText(version);

@@ -76,6 +76,7 @@ try {
     };
   });
   await page.goto(local);
+  await expect(page.locator('#download')).toBeHidden();
   await expect(page.locator('#title')).toHaveText('Poranek');
   await expect(page.locator('.chosen .current')).toBeVisible();
   expect(

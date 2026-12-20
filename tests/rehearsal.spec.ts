@@ -6,6 +6,33 @@ import { readFileSync } from 'node:fs';
 
 const { version } = manifest;
 
+test('web downloads point to the latest Windows and macOS archives without leaving rehearsal', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const button = page.getByRole('button', { name: 'Pobierz Douczki' });
+  const dialog = page.getByRole('dialog', { name: 'Pobierz Douczki' });
+  const latest = 'https://github.com/jsabak/douczki/releases/latest/download/';
+  for (const width of [1366, 320]) {
+    await page.setViewportSize({ width, height: 640 });
+    await expect(button).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('#open')).toBeInViewport({ ratio: 1 });
+    await button.click();
+    const windows = dialog.getByRole('link', { name: /Windows x64/ });
+    const mac = dialog.getByRole('link', { name: /macOS/ });
+    await expect(windows).toHaveAttribute('href', latest + 'Douczki-Windows-x64.zip');
+    await expect(mac).toHaveAttribute('href', latest + 'Douczki-macOS.zip');
+    await expect(windows).toBeInViewport({ ratio: 1 });
+    await expect(mac).toBeInViewport({ ratio: 1 });
+    await mac.focus();
+    await page.keyboard.press('ArrowRight');
+    expect(await position(page)).toBe(0);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(button).toBeFocused();
+  }
+});
+
 test('help provides an offline version history beside the project and dependency licenses', async ({
   page,
 }) => {
