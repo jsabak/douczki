@@ -9,6 +9,7 @@ import {
 } from './score.ts';
 import type { Verdict } from './pitch.ts';
 import { caption } from './navigation.ts';
+import { planSystems, staffLeft as left } from './layout.ts';
 
 const NS = 'http://www.w3.org/2000/svg';
 function svg<K extends keyof SVGElementTagNameMap>(
@@ -208,7 +209,6 @@ type System = {
   spacing: number;
   positions: { beat: number; x: number }[];
 };
-const left = 82;
 export class Sheet {
   private score: Score;
   private container: HTMLElement;
@@ -262,35 +262,13 @@ export class Sheet {
       this.zoom * (available < 600 ? Math.min(0.9, Math.max(0.69, available / 478)) : 1);
     const width = Math.max(340, available / scale);
     const bars = this.score.bars.map(measure);
-    let i = 0;
-    while (i < bars.length) {
-      const first = bars[i].bar,
-        prev = bars[i - 1]?.bar;
-      const showTime = !prev || prev.meter.join() !== first.meter.join();
-      const indent =
-        left +
-        53 +
-        Math.abs(first.key) * 10 +
-        (showTime ? (Math.max(...first.meter) > 9 ? 40 : 25) : 0);
-      const group = [bars[i++]];
-      let used = group[0].width + indent;
-      while (i < bars.length && used + bars[i].width <= width * 1.04) {
-        const b = bars[i].bar;
-        if (
-          b.key !== first.key ||
-          b.meter.join() !== first.meter.join() ||
-          b.clefs.join() !== first.clefs.join()
-        )
-          break;
-        used += bars[i].width;
-        group.push(bars[i++]);
-      }
+    for (const { start, end, indent, showTime, width: size } of planSystems(bars, width)) {
+      const group = bars.slice(start, end);
       const el = document.createElement('div');
       el.className = 'system';
       el.dataset.row = String(this.systems.length);
       const spacing = 107;
       const height = spacing * (this.score.parts.length - 1) + 147;
-      const size = group.length > 1 ? width : Math.max(used, width);
       el.style.width = size * scale + 'px';
       el.style.height = height * scale + 'px';
       const sys: System = {

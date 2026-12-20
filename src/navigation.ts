@@ -77,7 +77,9 @@ export function readDirections(staves: Element[][], warnings: Set<string>) {
       if (measure.querySelector('startRepeat')) bar.begin = true;
       const end = measure.querySelector('endRepeat');
       if (end) bar.times = Number(end.textContent?.trim() || '2');
-      if (text(measure, 'LayoutBreak > subtype') === 'section') bar.sectionEnd = true;
+      for (const kind of measure.querySelectorAll('LayoutBreak > subtype')) {
+        if (kind.textContent?.trim().toLowerCase() === 'section') bar.sectionEnd = true;
+      }
       for (const line of measure.querySelectorAll('BarLine')) {
         const type = text(line, 'subtype').toLowerCase().replace(/[-_]/g, '');
         if (type === 'startrepeat') bar.begin = true;

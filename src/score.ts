@@ -17,6 +17,8 @@ export type Note = {
   beam: string;
 };
 export type Bar = {
+  breakAfter?: 'force' | 'keep';
+  slurContinues?: boolean;
   direction?: Direction;
   visit?: number;
   visits?: number;
@@ -113,6 +115,43 @@ const durations: Record<string, number> = {
 };
 const read = (el: Element | null | undefined, selector: string) =>
   el?.querySelector(selector)?.textContent?.trim() || '';
+
+function readLayout(score: Element, measures: Element[][]) {
+  const hints = measures[0].map((): Pick<Bar, 'breakAfter' | 'slurContinues'> => ({}));
+  const ids = new Map<string, number>();
+  let slurEnd = 0;
+  for (const [i, hint] of hints.entries()) {
+    for (const staff of measures) {
+      const measure = staff[i];
+      const id = read(measure, ':scope > eid');
+      if (id) ids.set(id, i);
+      for (const item of measure.querySelectorAll('LayoutBreak')) {
+        const type = read(item, 'subtype').toLowerCase().replace(/[-_ ]/g, '');
+        if (['line', 'page', 'section'].includes(type)) hint.breakAfter = 'force';
+        if (type === 'nobreak') hint.breakAfter ??= 'keep';
+      }
+      for (const span of measure.querySelectorAll(
+        'Spanner[type="Slur"] > next > location > measures',
+      )) {
+        const distance = Number(span.textContent);
+        if (Number.isInteger(distance) && distance > 0 && i + distance < hints.length)
+          slurEnd = Math.max(slurEnd, i + distance);
+      }
+    }
+    if (i < slurEnd) hint.slurContinues = true;
+  }
+  // MuseScore 4 system locks refer to written measures by element ID.
+  for (const lock of score.querySelectorAll(':scope > SystemLocks > systemLock')) {
+    const first = ids.get(read(lock, 'startMeasure'));
+    const last = ids.get(read(lock, 'endMeasure'));
+    if (first === undefined || last === undefined || first > last) continue;
+    if (first > 0) hints[first - 1].breakAfter = 'force';
+    hints[last].breakAfter = 'force';
+    for (let i = first; i < last; i++) hints[i].breakAfter ??= 'keep';
+  }
+  return hints;
+}
+
 function fraction(text: string) {
   const [a, b] = text.split('/').map(Number);
   const beats = (4 * a) / b;
@@ -171,6 +210,7 @@ export function parseScore(xml: string, fileName = 'Utwór'): Score {
     return (read(entry, 'text') || read(score, 'metaTag[name="' + meta + '"]')).slice(0, 160);
   };
   const directions = readDirections(measures, warnings);
+  const layout = readLayout(score, measures);
   const copies = measures.map(measureCopies);
   if (score.querySelectorAll('Measure Tempo').length > 1)
     warnings.add('Obowiązuje jedno tempo dla całego utworu.');
@@ -283,6 +323,7 @@ export function parseScore(xml: string, fileName = 'Utwór'): Score {
       notes,
       clefs: [...clefs],
       direction: directions[index],
+      ...layout[index],
     });
     start = end;
   }

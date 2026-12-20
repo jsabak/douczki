@@ -493,6 +493,63 @@ test('a repeated single note gets a fresh grade without a second count-in', asyn
   await expect.poll(() => position(page)).toBe(2);
 });
 
+test('MuseScore line, page and section breaks survive reflow and a change of voice', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const staff = (marks: string[]) =>
+    '<Staff>' +
+    marks
+      .map(
+        (kind) =>
+          '<Measure>' +
+          (kind ? '<LayoutBreak><subtype>' + kind + '</subtype></LayoutBreak>' : '') +
+          '<voice>' +
+          chord(60) +
+          '</voice></Measure>',
+      )
+      .join('') +
+    '</Staff>';
+  await open(
+    page,
+    '<museScore><Score>' +
+      staff(['', 'line', '', '', '', '', '']) +
+      staff(['', '', '', 'page', '', 'section', '']) +
+      '</Score></museScore>',
+  );
+  const rows = page.locator('.system svg');
+  await expect(page.locator('#bar')).toHaveText('Takt 1 z 7');
+  await page.locator('#parts button').last().click();
+  await page.locator('#seek').fill('12');
+  await page.locator('#more').click();
+  await expect
+    .poll(() => rows.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label'))))
+    .toEqual(['Takty 1–2', 'Takty 3–4', 'Takty 5–6', 'Takty 7–7']);
+  await expect(page.locator('.chosen .current[data-beat="12"]')).toBeInViewport();
+  await page.setViewportSize({ width: 375, height: 720 });
+  await page.locator('#more').click();
+  await expect(page.locator('.chosen .current[data-beat="12"]')).toBeInViewport();
+  await expect(page.locator('#seek')).toHaveAttribute('max', '28');
+});
+
+test('system locks reference both measure IDs and keep the interior on one line when it fits', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const measures = ['a', 'b', 'c', 'd', 'e']
+    .map((id) => '<Measure><eid>' + id + '</eid><voice>' + chord(62) + '</voice></Measure>')
+    .join('');
+  await open(
+    page,
+    '<museScore><Score><Staff>' +
+      measures +
+      '</Staff><SystemLocks><systemLock><startMeasure>b</startMeasure><endMeasure>d</endMeasure></systemLock></SystemLocks></Score></museScore>',
+    false,
+  );
+  await expect(page.locator('.system')).toHaveCount(3);
+  await expect(page.locator('.system svg').nth(1)).toHaveAttribute('aria-label', 'Takty 2–4');
+});
+
 test('optional personal score smoke test', async ({ page }) => {
   test.skip(
     !process.env.PSALM_145,
