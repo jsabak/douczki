@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planPass, region, sounds } from '../src/player.ts';
+import { Player, planPass, region, sounds, type Sound } from '../src/player.ts';
 import type { Score } from '../src/score.ts';
 
 const fixture = {
@@ -26,6 +26,47 @@ const fixture = {
   ],
 } as Score;
 const timeline = sounds(fixture);
+test('a clock advance during scheduling cannot shift the next metronome accent', () => {
+  const player = new Player();
+  const accents: number[] = [];
+  let now = 0;
+  let schedule!: () => void;
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      clearTimeout() {},
+      setInterval(callback: () => void) {
+        schedule = callback;
+        return 1;
+      },
+    },
+  });
+  try {
+    player.setSequence(fixture, 1, region(fixture, 2, 2));
+    player.setTempo(120);
+    Object.assign(player, {
+      context: {
+        get currentTime() {
+          const sample = now;
+          // A second read while queuing the next pass lands two audio blocks later.
+          if (now === 2.95) now += 256 / 48000;
+          return sample;
+        },
+      },
+      start(sound: Sound, time: number) {
+        if (sound.cue === 'accent') accents.push(time);
+      },
+    });
+    player.play(true);
+    for (let i = 1; i <= 59; i++) {
+      now = i / 20;
+      schedule();
+    }
+    assert.deepEqual(accents, [0, 3]);
+  } finally {
+    Reflect.deleteProperty(globalThis, 'window');
+  }
+});
 test('inclusive bar selection validates both ends and trims ties on either edge', () => {
   assert.deepEqual(region(fixture, 1, 3), { start: 0, end: 7 });
   for (const [a, b] of [
