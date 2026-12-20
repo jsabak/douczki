@@ -226,6 +226,7 @@ export class Sheet {
   private systems: System[] = [];
   private byBar = new Map<number, System>();
   private active?: System;
+  private cursorX?: number;
   private selected = 0;
   private zoom = 1;
   private observer: IntersectionObserver;
@@ -554,13 +555,9 @@ export class Sheet {
       this.active = sys;
       this.paint(sys);
     }
-    const cursor = sys.el.querySelector('.cursor')!;
     const positions = sys.positions;
     const current = positions.findLast((p) => p.beat <= beat + 1e-6) ?? positions[0];
     const x = beat >= this.score.duration ? sys.width - 3 : current.x;
-    if (changed) cursor.setAttribute('visibility', 'visible');
-    const transform = 'translate(' + x + ' 0)';
-    if (cursor.getAttribute('transform') !== transform) cursor.setAttribute('transform', transform);
     const note = atBeat(this.score.tracks[this.selected], beat);
     const node = note && this.nodes.get(note.id);
     if (this.current !== node) {
@@ -568,6 +565,12 @@ export class Sheet {
       this.current = node;
       node?.classList.add('current');
     }
+    // Avoid reading layout between attacks, even on high refresh rate screens.
+    if (!changed && !force && this.cursorX === x) return;
+    this.cursorX = x;
+    const cursor = sys.el.querySelector('.cursor')!;
+    if (changed) cursor.setAttribute('visibility', 'visible');
+    cursor.setAttribute('transform', 'translate(' + x + ' 0)');
     const view = this.container;
     if (changed || force) {
       const top = sys.el.offsetTop;

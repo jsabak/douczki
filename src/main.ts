@@ -111,7 +111,8 @@ let selected = 0,
   practice = false;
 let request = 0,
   frame = 0,
-  lastPaint = -1,
+  lastProgress = -Infinity,
+  lastBar: Score['bars'][number] | undefined,
   lastRead = -1,
   starting = false;
 const sheet = new Sheet(el('sheet'), score, seekWritten);
@@ -208,12 +209,32 @@ function writtenPosition(beat: number) {
   const end = player.loop || written.end < score.duration ? written.end - 1e-7 : written.end;
   return { bar, point: Math.min(end, written.start + (beat - bar.start)) };
 }
-function draw(force = false) {
-  const beat = player.position;
-  const loop = player.loop;
-  const { bar, point } = writtenPosition(beat);
-  const count = player.countIn;
-  el('count-in').hidden = !count;
+const lead = el<HTMLSelectElement>('cursor-lead');
+for (let ms = 0; ms <= 250; ms += 25) lead.add(new Option(ms + ' ms', String(ms)));
+const leadKey = 'douczki.cursorLeadMs';
+try {
+  const saved = localStorage.getItem(leadKey);
+  if (saved && Array.from(lead.options).some((option) => option.value === saved))
+    lead.value = saved;
+} catch {
+  // Storage may be disabled, especially for a standalone file.
+}
+let leadMs = Number(lead.value);
+lead.onchange = () => {
+  leadMs = Number(lead.value);
+  draw(true);
+  try {
+    localStorage.setItem(leadKey, lead.value);
+  } catch {
+    // The correction still works in this tab.
+  }
+};
+function draw(force = false, time?: number) {
+  const { position, count } = player.display(leadMs);
+  const { bar, point } = writtenPosition(position);
+  sheet.follow(point, force);
+  const counter = el('count-in');
+  if (counter.hidden === !!count) counter.hidden = !count;
   if (count) {
     setText(
       'guide-tone',
@@ -221,27 +242,28 @@ function draw(force = false) {
     );
     setText('pulse', count.number + ' / ' + count.total);
   }
-  sheet.follow(point, force);
+  // Check note boundaries every frame. The transport needs fewer updates.
+  if (time !== undefined && bar === lastBar && time - lastProgress < 100) return;
+  lastBar = bar;
+  lastProgress = time ?? -Infinity;
+  const beat = player.position;
   range('seek', beat);
   const visit = bar.visits && bar.visits > 1 ? ' · wykonanie ' + bar.visit + '/' + bar.visits : '';
   setText('bar', 'Takt ' + (bar.index + 1) + ' z ' + score.bars.length + visit);
-  const from = loop?.start ?? 0;
+  const from = player.loop?.start ?? 0;
   setText('elapsed', clock(((beat - from) * 60) / tempo));
   setText('duration', clock(((playback.duration - from) * 60) / tempo));
-  input('seek').setAttribute(
-    'aria-valuetext',
-    el('bar').textContent! + ', ' + el('elapsed').textContent,
-  );
+  const description = el('bar').textContent! + ', ' + el('elapsed').textContent;
+  const seek = input('seek');
+  if (seek.getAttribute('aria-valuetext') !== description)
+    seek.setAttribute('aria-valuetext', description);
 }
 function tick(time: number) {
   if (!player.playing) return;
-  if (time - lastPaint >= 30) {
-    draw();
-    lastPaint = time;
-  }
+  draw(false, time);
   if (
     mic.active &&
-    !player.countIn &&
+    !player.countingIn &&
     player.position < playback.duration &&
     time - lastRead >= 28
   ) {
@@ -339,7 +361,7 @@ function setTempo(value: number) {
   draw();
 }
 function layout() {
-  sheet.layout(zoom, writtenPosition(player.position).point);
+  sheet.layout(zoom, writtenPosition(player.display(leadMs).position).point);
   setText('scale', Math.round(zoom * 100) + '%');
   el<HTMLButtonElement>('more').disabled = zoom >= 1.6;
   el<HTMLButtonElement>('less').disabled = zoom <= 0.7;
@@ -626,6 +648,7 @@ document.addEventListener('keydown', (e) => {
   if (
     e.code === 'Space' &&
     e.target !== input('follow') &&
+    e.target !== lead &&
     (!(e.target instanceof HTMLButtonElement) ||
       !e.target.matches(':focus-visible') ||
       e.target.id === 'play')
@@ -635,6 +658,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (
     !(e.target instanceof HTMLInputElement) &&
+    e.target !== lead &&
     (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
   ) {
     e.preventDefault();
