@@ -1,6 +1,6 @@
 # DR-004 · Build automation
 
-**Status** Jenkins definition prepared locally. GitHub Actions proposal only. 2026-12-19.
+**Status** Jenkins definition prepared locally. The GitHub Actions proposal was superseded by [DR-014](DR-014-github-releases.md). 2026-12-19.
 
 ## Jenkins
 
@@ -8,7 +8,7 @@ Use the repository Jenkinsfile for a manual build or a trusted branch update. Se
 
 The pipeline installs locked dependencies and runs `npm run release:portable`. It archives only Douczki.zip, Douczki.html and Douczki-macOS.zip after verification. See [DR-012](DR-012-distribution.md). It limits one job to one concurrent build and retains ten builds. Do not give the build deployment credentials. The pipeline has no schedule and no deployment step. Do not set PSALM_145 on a shared agent. A separate local job may supply the path when the owner wants the private check.
 
-## GitHub Actions proposal
+## Original GitHub Actions proposal (superseded)
 
 If the repository moves to GitHub, use a single Linux job for pull requests and pushes to the default branch. Grant read access to repository contents. Use Node.js 24 LTS, npm cache keyed by the lock file and a short timeout. Cancel obsolete builds for the same branch. Run formatting, Node tests and the production build. Use pinned action revisions. Do not include private scores, secrets or deployment.
 

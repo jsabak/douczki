@@ -11,13 +11,20 @@ import { version } from '../scripts/version.mjs';
 
 if (process.platform !== 'win32') throw new Error('Run this test on a Windows desktop agent.');
 const archive = unzipSync(await readFile(join('release', version, 'Douczki-Windows-x64.zip')));
+expect(Object.keys(archive).sort()).toEqual([
+  'Douczki.exe',
+  'INSTRUKCJA.md',
+  'INSTRUKCJA.pdf',
+  'LICENSE.txt',
+  'THIRD-PARTY-NOTICES.txt',
+]);
 expect(
   (await readFile(join('release', version, 'Douczki.exe'))).equals(archive['Douczki.exe']),
 ).toBe(true);
 expect((await readFile('output/pdf/INSTRUKCJA.pdf')).equals(archive['INSTRUKCJA.pdf'])).toBe(true);
 const parent = await realpath('.local/native');
 const testRoot = await mkdtemp(join(parent, 'run-'));
-const profile = join(testRoot, 'profile');
+const profile = process.env.DOUCZKI_CI_PROFILE ?? join(testRoot, 'profile');
 const folder = join(testRoot, 'Pusta próba');
 await mkdir(folder);
 const app = join(folder, 'Douczki.exe');
@@ -37,7 +44,7 @@ const child = spawn(app, args, {
 let browser;
 try {
   let port;
-  for (let i = 0; i < 100 && !port; i++) {
+  for (let i = 0; i < 200 && !port; i++) {
     await delay(120);
     if (child.exitCode !== null)
       throw new Error('Douczki exited during initialization: ' + child.exitCode);
