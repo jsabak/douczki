@@ -25,7 +25,7 @@ expect((await readFile('output/pdf/INSTRUKCJA.pdf')).equals(archive['INSTRUKCJA.
 const parent = await realpath(join(process.env.LOCALAPPDATA, 'Temp'));
 const testRoot = await mkdtemp(join(parent, 'douczki-run-'));
 const profile = join(testRoot, 'profile');
-const folder = join(testRoot, 'Pusta próba');
+const folder = join(testRoot, 'Offline test');
 await mkdir(folder);
 const app = join(folder, 'Douczki.exe');
 await copyFile(join('release', version, 'Douczki.exe'), app);
@@ -33,7 +33,7 @@ const args = process.env.PSALM_145 ? [resolve(process.env.PSALM_145)] : [];
 const child = spawn(app, args, {
   cwd: folder,
   windowsHide: true,
-  stdio: ['ignore', 'inherit', 'inherit'],
+  stdio: ['ignore', 'inherit', 'pipe'],
   env: {
     ...process.env,
     WEBVIEW2_USER_DATA_FOLDER: profile,
@@ -44,6 +44,7 @@ const child = spawn(app, args, {
         : ''),
   },
 });
+child.stderr.on('data', (data) => console.error(data.toString()));
 let browser;
 try {
   let port;
