@@ -1,4 +1,5 @@
 import './style.css';
+import licenseText from '../LICENSE?raw';
 import {
   createIcons,
   createElement,
@@ -428,6 +429,7 @@ click('help', () => {
   guide.showModal();
 });
 const licenses = el<HTMLDetailsElement>('licenses');
+setText('app-license', licenseText);
 licenses.ontoggle = async () => {
   if (!licenses.open || el('notices').textContent) return;
   try {

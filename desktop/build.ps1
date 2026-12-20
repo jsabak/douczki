@@ -20,5 +20,5 @@ if (!$vs) { throw 'Install Visual Studio Build Tools with Desktop development wi
 if ($LASTEXITCODE -ne 0) { throw 'Cannot prepare desktop assets.' }
 & "$PSScriptRoot\build.cmd" "$vs\VC\Auxiliary\Build\vcvars64.bat"
 if ($LASTEXITCODE -ne 0) { throw 'Desktop compilation failed.' }
-Compress-Archive -LiteralPath 'release/Douczki.exe', 'INSTRUKCJA.md', "$work/THIRD-PARTY-NOTICES.txt" -DestinationPath 'release/Douczki-Windows-x64.zip' -Force
+Compress-Archive -LiteralPath 'release/Douczki.exe', 'INSTRUKCJA.md', 'dist/LICENSE.txt', "$work/THIRD-PARTY-NOTICES.txt" -DestinationPath 'release/Douczki-Windows-x64.zip' -Force
 Get-Item -LiteralPath 'release/Douczki.exe','release/Douczki-Windows-x64.zip' | Select-Object Name, Length

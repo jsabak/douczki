@@ -30,7 +30,11 @@ Use `npm run dev` for local development. The development server is separate from
 
 Run `npm run check`. It checks formatting, runs Node tests, checks TypeScript, builds the site, generates notices and runs Playwright. The tests use port 4186. The configuration selects a standard Windows installation of Chrome if present. Otherwise install Chromium with `npx playwright install chromium` or set CHROME_CHANNEL to an installed channel such as msedge. Only the optional personal score test needs PSALM_145 to point to the original file. The default tests need no personal files, physical microphone, external model or account.
 
-Use `npm run package` to build `release/Douczki.zip`. The unzipped application needs Node.js for the launcher. It needs no npm installation. The license notices for runtime dependencies are in `dist/THIRD-PARTY-NOTICES.txt`. The project owner has not chosen an open source license for the application code yet.
+Use `npm run package` to build `release/Douczki.zip`. The unzipped application needs Node.js for the launcher. It needs no npm installation.
+
+## License
+
+The [MIT license](LICENSE) covers the project code, documentation and original materials including the built-in exercise. Keep the copyright and permission notice with copies or substantial portions. Third-party components retain their own terms. See the [piano credits](public/piano/SOURCES.md) and `dist/THIRD-PARTY-NOTICES.txt`. The Windows build adds WebView2 notices. Users retain responsibility for the scores they open.
 
 ## Serve on a VM
 

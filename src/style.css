@@ -809,11 +809,15 @@ dialog .primary {
   color: var(--deep);
   font-weight: 750;
 }
-#notices {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+.license-text {
   max-height: 28vh;
   overflow-y: auto;
+  margin-top: 6px;
+  padding-right: 8px;
+}
+.license-text pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   font-size: 12px;
 }
 #toast,

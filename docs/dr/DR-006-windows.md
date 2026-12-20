@@ -18,4 +18,4 @@ A singer should be able to open the application without a local server. The web 
 
 Run the shared web checks for rehearsal changes. Run the separate Windows smoke test after host, packaging or runtime changes. It exercises the real EXE in a directory with no supporting files. Only the test process requests a temporary automation port, fake devices and an isolated profile. No permanent schedule is required. Check a normal launch separately for open ports and microphone consent before public release.
 
-Distribute the single executable or the ZIP with instructions and license texts. A missing WebView2 runtime needs a separate installation. The EXE is unsigned. Plan code signing before a broad public rollout. The project still has no application license decision.
+Distribute the single executable or the ZIP with instructions and license texts. A missing WebView2 runtime needs a separate installation. The EXE is unsigned. Plan code signing before a broad public rollout. [DR-009](DR-009-releases.md) records the subsequent application license decision.
