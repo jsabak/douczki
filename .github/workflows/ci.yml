@@ -1,0 +1,54 @@
+name: Douczki CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  packages:
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Windows x64
+            runner: windows-2025
+            archive: Douczki-Windows-x64.zip
+          - platform: macOS offline
+            runner: macos-15
+            archive: Douczki-macOS.zip
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: npm ci --no-fund --no-audit
+      - name: Check formatting, unit tests, browser suite and offline archive
+        if: runner.os == 'macOS'
+        run: npm run release:portable
+      - name: Build and exercise the standalone EXE with WebView2
+        if: runner.os == 'Windows'
+        run: npm run desktop && npm run test:desktop
+      - name: Retain the tested ZIP for this release attempt
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-${{ runner.os }}-${{ github.run_attempt }}
+          path: release/${{ matrix.archive }}
+          retention-days: 1
+          if-no-files-found: error
