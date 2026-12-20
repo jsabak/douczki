@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.3.0",
+    "date": "2026-12-20",
+    "changes": [
+      "Na Macu możesz otworzyć Douczki.html bez instalacji i internetu. Plik zawiera również fonty i dźwięki fortepianu.",
+      "Jeśli przeglądarka nie udostępnia mikrofonu lub dźwięku, zobaczysz podpowiedź, jak uruchomić ćwiczenie."
+    ]
+  },
+  {
     "version": "0.2.1",
     "date": "2026-12-20",
     "changes": [

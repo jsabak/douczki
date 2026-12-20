@@ -4,6 +4,12 @@ Douczki pomagają chórzystom ćwiczyć swoje partie z plików MuseScore. Aplika
 
 **[Instrukcja dla chórzysty](INSTRUKCJA.md)** · **[Instrukcja PDF](output/pdf/INSTRUKCJA.pdf)** · **[Decyzje techniczne](docs/dr/DR-001-browser.md)** · **[Kontrola jakości](docs/dr/DR-003-quality.md)**
 
+## Mac offline edition
+
+Extract `release/Douczki-macOS.zip` and open `Douczki.html` in current Google Chrome. The HTML file can also travel on its own. It uses the installed browser on Intel and Apple silicon. No local server, installer or Node.js runtime is needed by the singer. For microphone access, allow Chrome in [macOS privacy settings](https://support.apple.com/pl-pl/guide/mac-help/mchla1b1e1fe/mac) and in the browser.
+
+Run `npm run mac` to build the file and ZIP from any supported build host. Run `npm run test:mac` with Chrome installed. Run `npx playwright install webkit` and `npm run test:mac -- --webkit` for the extra WebKit check. A Windows WebKit run checks layout and import but lacks Web Audio. See [DR-011](docs/dr/DR-011-mac.md) for the scope of each check.
+
 ## Windows desktop
 
 Run `release/Douczki.exe` directly or extract `release/Douczki-Windows-x64.zip`. Only the EXE and the system WebView2 Runtime are needed to run it. Drag a MuseScore file onto the EXE to open it at startup. The EXE is unsigned. The desktop application opens no server port.
@@ -74,8 +80,8 @@ Record changes to playback semantics, input assumptions, privacy or quality gate
 
 ## Release a version
 
-Apply [DR-009](docs/dr/DR-009-releases.md). Run `npm version minor --no-git-tag-version` for compatible features. Use `patch` for a fix or `major` for a breaking release. Add the new version, release date and Polish notes at the top of `src/releases.json`. Refresh the PDF. Run `npm run check`, `npm run package`, `npm run desktop` and `npm run test:desktop`. The app and EXE use the version in `package.json`. Verify the ZIP contents before distribution.
+Apply [DR-009](docs/dr/DR-009-releases.md). Run `npm version minor --no-git-tag-version` for compatible features. Use `patch` for a fix or `major` for a breaking release. Add the new version, release date and Polish notes at the top of `src/releases.json`. Refresh the PDF. Run `npm run check`, `npm run package`, `npm run mac`, `npm run test:mac`, `npm run desktop` and `npm run test:desktop`. The app and EXE use the version in `package.json`. Verify the ZIP contents before distribution.
 
 ### Refresh the PDF
 
-Run `python scripts/manual.py` from the project root after changing the version or the Polish manual. Use ReportLab 4.4.10. The script reads NotoSans-Regular.ttf, NotoSans-Bold.ttf, NotoSerif-Bold.ttf and DejaVuSans.ttf from `C:/Windows/Fonts` or the directory in MANUAL_FONTS. It formats the specific sections and table in INSTRUKCJA.md. Update the layout if their structure changes. Review all six pages and the links. Commit the PDF with the source. Both ZIP builds use the stored PDF and need no Python installation.
+Run `python scripts/manual.py` from the project root after changing the version or the Polish manual. Use ReportLab 4.4.10. The script reads NotoSans-Regular.ttf, NotoSans-Bold.ttf, NotoSerif-Bold.ttf and DejaVuSans.ttf from `C:/Windows/Fonts` or the directory in MANUAL_FONTS. It formats the specific sections and table in INSTRUKCJA.md. Update the layout if their structure changes. Review all six pages and the links. Commit the PDF with the source. ZIP builds use the stored PDF and need no Python installation.

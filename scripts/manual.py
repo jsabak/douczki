@@ -41,7 +41,8 @@ sections = []
 for section in Path("INSTRUKCJA.md").read_text(encoding="utf-8").split("\n## ")[1:]:
     heading, *lines = section.strip().splitlines()
     sections.append((heading, [line for line in lines if line.strip()]))
-assert len(sections) == 9, "Place every new section in the print layout"
+assert len(sections) == 10, "Place every new section in the print layout"
+mac = sections.pop(0)
 
 
 def label(x, y, value, size=11, font="Body", color=ink, align="left"):
@@ -106,6 +107,7 @@ def paragraph(y, line, size, gap):
         box(X+2, y-11, 5, 5, accent, 2.5)
         line = line[2:]
     value = escape(line).replace("–", "-").replace("—", "-")
+    value = value.replace("→", '<font name="Symbols">→</font>')
     value = value.replace("MuseScore 4", "MuseScore&#160;4")
     value = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", value)
     value = re.sub(r"\x60(.+?)\x60", r"<b>\1</b>", value)
@@ -125,8 +127,8 @@ def body(y, lines, size=11.8, gap=10):
 
 
 y = page(1)
-for heading, lines in sections[:2]:
-    y = body(sub(y, heading), lines, 11.5, 10)-6
+for heading, lines in [mac, *sections[:2]]:
+    y = body(sub(y, heading), lines, 10.6, 7)-4
 y = sub(y, "Spis treści")
 for i, title in enumerate(titles[1:], 2):
     label(X, y-12, title, 10.5, "Bold")

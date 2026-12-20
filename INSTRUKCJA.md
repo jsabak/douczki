@@ -1,12 +1,18 @@
 # Douczki · Twoja próba chóru
 
+## Mac (macOS)
+
+Rozpakuj **Douczki-macOS.zip**. W Finderze kliknij **Douczki.html** prawym przyciskiem myszy i wybierz **Otwórz w programie** → **Google Chrome**. Jeśli masz już sam plik HTML, wystarczy go otworzyć. Program działa bez serwera i internetu. Kliknij **Otwórz utwór** i wybierz plik MuseScore.
+
+Do ćwiczeń ze śpiewem zezwól przeglądarce na dostęp do mikrofonu. W razie problemów sprawdź **Ustawienia systemowe** → **Prywatność i ochrona** → **Mikrofon**. Jeśli Safari nie udostępnia mikrofonu, otwórz plik w Chrome.
+
 ## Windows 10 lub 11, wersja 64-bitowa x64
 
 Jeśli masz plik **Douczki.exe**, kliknij go dwukrotnie. Jeśli masz **Douczki-Windows-x64.zip**, najpierw rozpakuj paczkę. Do ćwiczenia wystarczy sam plik EXE. Program działa we własnym oknie, bez serwera, konta, Node.js i dostępu do internetu.
 
 Kliknij **Otwórz utwór**. Możesz też przeciągnąć plik MuseScore do okna aplikacji lub bezpośrednio na ikonę **Douczki.exe**. Po próbie po prostu zamknij okno. Program nie zapisuje postępów.
 
-Douczki korzystają z systemowego składnika Microsoft Edge WebView2 Runtime. Jeżeli program zgłosi jego brak, pobierz [WebView2 Runtime od Microsoftu](https://developer.microsoft.com/microsoft-edge/webview2/), zainstaluj go i ponownie uruchom Douczki. Przy pierwszym użyciu mikrofonu okno zgody może pokazać nazwę `douczki.invalid`. To wewnętrzna nazwa tej aplikacji. Jeśli mikrofon jest zablokowany, sprawdź dostęp dla aplikacji klasycznych w ustawieniach prywatności Windows.
+Jeśli program zgłosi brak WebView2, zainstaluj [WebView2 Runtime od Microsoftu](https://developer.microsoft.com/microsoft-edge/webview2/) i uruchom Douczki ponownie. W oknie zgody na mikrofon możesz zobaczyć wewnętrzną nazwę `douczki.invalid`. Jeśli mikrofon jest zablokowany, sprawdź dostęp dla aplikacji klasycznych w ustawieniach prywatności Windows.
 
 Ta wersja pliku EXE nie ma podpisu cyfrowego. Windows może wyświetlić ostrzeżenie o nieznanym wydawcy. Korzystaj z kopii pochodzącej z zaufanego źródła.
 
