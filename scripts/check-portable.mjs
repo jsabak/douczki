@@ -6,10 +6,19 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { version } from './version.mjs';
+import config from '../playwright.config.ts';
 
-const archive = unzipSync(await readFile('release/Douczki-macOS.zip'));
+async function artifact(name) {
+  const bytes = await readFile(join('release', version, name));
+  expect(
+    bytes.equals(await readFile(join('release', name))),
+    name + ' differs from the versioned copy',
+  ).toBe(true);
+  return bytes;
+}
+const archive = unzipSync(await artifact('Douczki-macOS.zip'));
 const html = Buffer.from(archive['Douczki.html']);
-expect(html.equals(await readFile('release/Douczki.html'))).toBe(true);
+expect(html.equals(await artifact('Douczki.html'))).toBe(true);
 expect(Object.keys(archive).sort()).toEqual([
   'Douczki.html',
   'INSTRUKCJA.md',
@@ -17,11 +26,25 @@ expect(Object.keys(archive).sort()).toEqual([
   'LICENSE.txt',
   'THIRD-PARTY-NOTICES.txt',
 ]);
+if (process.argv.includes('--with-web')) {
+  const web = unzipSync(await artifact('Douczki.zip'));
+  for (const name of [
+    'INSTRUKCJA.md',
+    'INSTRUKCJA.pdf',
+    'LICENSE.txt',
+    'THIRD-PARTY-NOTICES.txt',
+  ]) {
+    const key = name.endsWith('.txt') ? 'dist/' + name : name;
+    expect(Buffer.from(archive[name]).equals(web[key]), 'Different copies of ' + name).toBe(true);
+  }
+  for (const name of ['Douczki.cmd', 'scripts/serve.mjs', 'dist/index.html'])
+    expect(web[name]?.length, name).toBeGreaterThan(0);
+}
 const webkitOnly = process.argv.includes('--webkit');
 const browser = webkitOnly
   ? await webkit.launch()
   : await chromium.launch({
-      channel: process.env.CHROME_CHANNEL || 'chrome',
+      channel: config.use.channel,
       args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
     });
 const folder = await mkdtemp(join(tmpdir(), 'Douczki próba '));

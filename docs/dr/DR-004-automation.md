@@ -6,7 +6,7 @@
 
 Use the repository Jenkinsfile for a manual build or a trusted branch update. Select a dedicated workspace with Node.js 24.2 or later, npm and an installed browser for the agent account. On Windows the default configuration detects Chrome in Program Files. On other agents provision Playwright Chromium for the locked version, including operating system libraries, or set CHROME_CHANNEL. Reserve loopback port 4186 for the suite.
 
-The pipeline installs locked dependencies, runs the local gate, builds the ZIP and archives only that ZIP. It limits one job to one concurrent build and retains ten builds. Do not give the build deployment credentials. The pipeline has no schedule and no deployment step. Do not set PSALM_145 on a shared agent. A separate local job may supply the path when the owner wants the private check.
+The pipeline installs locked dependencies and runs `npm run release:portable`. It archives only Douczki.zip, Douczki.html and Douczki-macOS.zip after verification. See [DR-012](DR-012-distribution.md). It limits one job to one concurrent build and retains ten builds. Do not give the build deployment credentials. The pipeline has no schedule and no deployment step. Do not set PSALM_145 on a shared agent. A separate local job may supply the path when the owner wants the private check.
 
 ## GitHub Actions proposal
 

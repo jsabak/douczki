@@ -17,27 +17,20 @@ pipeline {
                 }
             }
         }
-        stage('Check rehearsal and browser audio') {
+        stage('Check rehearsal and build portable distributions') {
             steps {
                 script {
                     if (isUnix()) {
-                        sh 'npm run check'
+                        sh 'npm run release:portable'
                     } else {
-                        bat 'npm.cmd run check'
+                        bat 'npm.cmd run release:portable'
                     }
                 }
             }
         }
-        stage('Package static site and local launcher') {
+        stage('Archive portable distributions') {
             steps {
-                script {
-                    if (isUnix()) {
-                        sh 'node scripts/package.mjs'
-                    } else {
-                        bat 'node scripts/package.mjs'
-                    }
-                }
-                archiveArtifacts artifacts: 'release/Douczki.zip', fingerprint: true
+                archiveArtifacts artifacts: 'release/Douczki.zip,release/Douczki.html,release/Douczki-macOS.zip', fingerprint: true
             }
         }
     }

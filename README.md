@@ -4,6 +4,20 @@ Douczki pomagają chórzystom ćwiczyć swoje partie z plików MuseScore. Aplika
 
 **[Instrukcja dla chórzysty](INSTRUKCJA.md)** · **[Instrukcja PDF](output/pdf/INSTRUKCJA.pdf)** · **[Decyzje techniczne](docs/dr/DR-001-browser.md)** · **[Kontrola jakości](docs/dr/DR-003-quality.md)**
 
+## Build all distributions
+
+On a Windows x64 desktop with the tools below, run `npm ci` once and **`npm run release`** for a checked release. The command builds the website once, verifies the web and offline editions, then builds and tests the Windows application. Use `npm run release:portable` on a Mac or Linux to build and check the first three files.
+
+| File in `release/<version>/` | Use |
+| --- | --- |
+| Douczki.html | Open one offline file in a browser |
+| Douczki-macOS.zip | Send the offline file with guides and notices |
+| Douczki.zip | Run the Node.js launcher or extract the static site |
+| Douczki.exe | Start the standalone Windows application |
+| Douczki-Windows-x64.zip | Send the Windows application with guides and notices |
+
+The build also refreshes the same names under `release/`. Use the versioned files if Windows reports a locked copy. Publishing remains a separate action. See [DR-012](docs/dr/DR-012-distribution.md).
+
 ## Mac offline edition
 
 Extract `release/Douczki-macOS.zip` and open `Douczki.html` in current Google Chrome. The HTML file can also travel on its own. It uses the installed browser on Intel and Apple silicon. No local server, installer or Node.js runtime is needed by the singer. For microphone access, allow Chrome in [macOS privacy settings](https://support.apple.com/pl-pl/guide/mac-help/mchla1b1e1fe/mac) and in the browser.
@@ -18,7 +32,7 @@ To build on Windows x64, install Node.js 24.2 or later, Windows PowerShell 5.1 a
 
 Run `npm run test:desktop` on a Windows desktop after building the EXE. It copies only the EXE to an empty folder, uses an isolated WebView2 profile, a temporary local automation port and synthetic microphone input. Set PSALM_145 to exercise startup file handling. The normal EXE uses no automation switches. See [DR-006](docs/dr/DR-006-windows.md).
 
-The desktop build writes the EXE and Windows ZIP to `release/<version>/` first. Use these files when Windows locks an older copy directly under `release/`.
+The desktop build also creates the three portable files. Run `npm run desktop` for packaging alone or `npm run release` to include verification.
 
 ## Run the web version from source
 
@@ -26,7 +40,7 @@ Use Node.js 24.2 or later and npm. Run these commands in the repository root.
 
 ```sh
 npm ci
-npm run build
+npm run build:site
 npm start
 ```
 
@@ -38,7 +52,7 @@ Use `npm run dev` for local development. The development server is separate from
 
 Run `npm run check`. It checks formatting, runs Node tests, checks TypeScript, builds the site, generates notices and runs Playwright. The tests use port 4186. The configuration selects a standard Windows installation of Chrome if present. Otherwise install Chromium with `npx playwright install chromium` or set CHROME_CHANNEL to an installed channel such as msedge. Only the optional personal score test needs PSALM_145 to point to the original file. The default tests need no personal files, physical microphone, external model or account.
 
-Use `npm run package` to build `release/Douczki.zip`. The unzipped application needs Node.js for the launcher. It needs no npm installation.
+Use `npm run build` or `npm run package` for the static site and all three portable files. The launcher inside `Douczki.zip` needs Node.js. The standalone HTML inside `Douczki-macOS.zip` needs only a browser.
 
 ## License
 
@@ -80,7 +94,7 @@ Record changes to playback semantics, input assumptions, privacy or quality gate
 
 ## Release a version
 
-Apply [DR-009](docs/dr/DR-009-releases.md). Run `npm version minor --no-git-tag-version` for compatible features. Use `patch` for a fix or `major` for a breaking release. Add the new version, release date and Polish notes at the top of `src/releases.json`. Refresh the PDF. Run `npm run check`, `npm run package`, `npm run mac`, `npm run test:mac`, `npm run desktop` and `npm run test:desktop`. The app and EXE use the version in `package.json`. Verify the ZIP contents before distribution.
+Apply [DR-009](docs/dr/DR-009-releases.md). Run `npm version minor --no-git-tag-version` for compatible features. Use `patch` for a fix or `major` for a breaking release. Add the new version, release date and Polish notes at the top of `src/releases.json`. Refresh the PDF and run `npm run release` on Windows. The app and EXE use the version in `package.json`.
 
 ### Refresh the PDF
 

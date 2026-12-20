@@ -10,15 +10,19 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "start": "node scripts/serve.mjs",
-    "build": "node scripts/version.mjs && tsc && vite build && node scripts/notices.mjs",
-    "package": "npm run build && node scripts/package.mjs",
-    "mac": "npm run build && node scripts/portable.mjs",
+    "build:site": "node scripts/version.mjs && tsc && vite build && node scripts/notices.mjs",
+    "build": "npm run build:site && node scripts/package.mjs",
+    "package": "npm run build",
+    "mac": "npm run build:site && node scripts/portable.mjs",
     "test:mac": "node scripts/check-portable.mjs",
-    "desktop": "npm run build && powershell -NoProfile -ExecutionPolicy Bypass -File desktop/build.ps1",
+    "desktop:dist": "powershell -NoProfile -ExecutionPolicy Bypass -File desktop/build.ps1",
+    "desktop": "npm run build && npm run desktop:dist",
     "test:desktop": "node desktop/check.mjs",
     "test": "node --test tests/*.test.ts",
     "test:e2e": "playwright test",
-    "check": "prettier --check src scripts tests desktop/*.mjs *.ts index.html && npm test && npm run build && npm run test:e2e"
+    "check": "prettier --check src scripts tests desktop/*.mjs *.ts index.html && npm test && npm run build:site && npm run test:e2e",
+    "release:portable": "npm run check && node scripts/package.mjs && node scripts/check-portable.mjs --with-web",
+    "release": "npm run release:portable && npm run desktop:dist && npm run test:desktop"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",

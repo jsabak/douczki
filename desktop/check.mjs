@@ -5,10 +5,16 @@ import { copyFile, readFile, mkdtemp, mkdir, readdir, realpath, rm } from 'node:
 import { setTimeout as delay } from 'node:timers/promises';
 import { resolve, join } from 'node:path';
 import { chromium, expect } from '@playwright/test';
+import { unzipSync } from 'fflate';
 import { example } from '../src/example.ts';
 import { version } from '../scripts/version.mjs';
 
 if (process.platform !== 'win32') throw new Error('Run this test on a Windows desktop agent.');
+const archive = unzipSync(await readFile(join('release', version, 'Douczki-Windows-x64.zip')));
+expect(
+  (await readFile(join('release', version, 'Douczki.exe'))).equals(archive['Douczki.exe']),
+).toBe(true);
+expect((await readFile('output/pdf/INSTRUKCJA.pdf')).equals(archive['INSTRUKCJA.pdf'])).toBe(true);
 const parent = await realpath('.local/native');
 const testRoot = await mkdtemp(join(parent, 'run-'));
 const profile = join(testRoot, 'profile');
