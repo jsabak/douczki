@@ -28,6 +28,12 @@ Otwórz [Douczki](http://127.0.0.1:4173/) w przeglądarce. Pozostaw okno serwera
 
 Kliknięcie nuty przenosi do tego miejsca. Przyciski po bokach odtwarzania zmieniają takt. Suwak z czasem pozwala wrócić do początku. Plus i minus zmieniają rozmiar zapisu. Ikona obok nich ukrywa panel, żeby zrobić więcej miejsca na nuty. Esc przywraca widok.
 
+## Jak układają się nuty
+
+Douczki dobierają liczbę taktów w wierszu do szerokości ekranu i powiększenia. Starają się kończyć wiersz na granicy frazy i unikać dzielenia słowa lub łuku. Wszystkie głosy mają wspólny podział.
+
+Jeśli w MuseScore ręcznie wstawisz koniec wiersza, strony lub sekcji, kolejny takt zacznie się w nowym wierszu. Na telefonie lub przy dużym powiększeniu mogą pojawić się dodatkowe podziały. Pojedynczy bardzo szeroki takt można przewinąć w poziomie.
+
 ## Powtórki i skoki zapisane w nutach
 
 Gdy utwór zawiera repryzę lub skok, nad nutami pojawia się zaznaczone pole **Powtórki i skoki**. Odznacz je, żeby ćwiczyć wszystkie takty po kolei. Po otwarciu nowego pliku znaki znów są włączone.
@@ -69,6 +75,12 @@ W panelu obok nazwy nuty zobaczysz odchylenie w centach (ct). Półton ma 100 ce
 **Brak znaku nie oznacza fałszu.** Aplikacja potrzebuje dwóch wiarygodnych pomiarów wysokości w czasie jednej nuty. Pomija początek dźwięku, najwyżej 78 ms lub połowę długości nuty, jeśli to krócej. Krótka nuta, oddech, długa spółgłoska, cichy śpiew, szum albo inny głos mogą utrudnić pomiar. Rozpoznawany zakres to 60–1200 Hz. Pojedynczymi brakami nie musisz się przejmować. Jeśli znikają także oceny długich samogłosek, sprawdź mikrofon i spróbuj wolniej, w słuchawkach.
 
 Pauza wyłącza nasłuch. Gumka kasuje oceny. W pętli poprzednie oceny pozostają widoczne do chwili, gdy ponownie dojdziesz do danej nuty. Zmiana głosu, ponowny start po zakończeniu utworu albo otwarcie nowego pliku usuwa oceny. Odświeżenie strony kończy próbę. Douczki nie zapisują nagrania i nie wysyłają otwartego przez Ciebie pliku.
+
+## Wersja programu i licencja
+
+Otwórz **Jak ćwiczyć?** i przewiń pomoc do dołu. Przy przycisku **Historia wersji** znajdziesz numer swojej wersji. Kliknij go, żeby zobaczyć listę zmian. Przycisk **Wróć do pomocy** lub klawisz Esc zamknie historię.
+
+Obok rozwiń **Źródła i licencje**. Douczki są dostępne na licencji MIT. Możesz ich używać, zmieniać je i przekazywać innym, także komercyjnie. Przy rozpowszechnianiu zachowaj informację o prawach autorskich i tekst licencji. Próbki fortepianu, fonty i biblioteki mają własne warunki użytkowania. Prawa do utworów, które otwierasz, pozostają odrębną sprawą.
 
 ## Gdy coś nie działa
 
