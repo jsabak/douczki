@@ -11,6 +11,7 @@
     "dev": "vite --host 127.0.0.1",
     "start": "node scripts/serve.mjs",
     "build:site": "node scripts/version.mjs && tsc && vite build && node scripts/notices.mjs",
+    "build:cloudflare": "npm test && npm run build:site && node scripts/cloudflare.mjs",
     "build": "npm run build:site && node scripts/package.mjs",
     "package": "npm run build",
     "mac": "npm run build:site && node scripts/portable.mjs",

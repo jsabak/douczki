@@ -1,4 +1,4 @@
-// Assemble a file: page from the same production build that the Windows host embeds.
+// Assemble one self-contained HTML page for offline use and Cloudflare Pages.
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { zipSync } from 'fflate';
@@ -13,7 +13,7 @@ const data = async (type, name) =>
   'data:' + type + ';base64,' + (await read(name)).toString('base64');
 const escape = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
-export async function portableFiles() {
+export async function portablePage() {
   let html = (await read('index.html')).toString();
   const scripts = [...html.matchAll(/<script [^>]*src="\/(assets\/[\w.-]+\.js)"[^>]*><\/script>/g)];
   const styles = [...html.matchAll(/<link [^>]*href="\/(assets\/[\w.-]+\.css)"[^>]*>/g)];
@@ -71,13 +71,17 @@ export async function portableFiles() {
   if (/<(?:script|img|link)\b[^>]*\b(?:src|href)="(?!data:)/i.test(html))
     throw new Error('The offline page still depends on external files.');
 
-  const page = Buffer.from(html);
+  return Buffer.from(html);
+}
+
+export async function portableFiles() {
+  const page = await portablePage();
   const files = {
     'Douczki.html': page,
     'INSTRUKCJA.pdf': await readFile(new URL('output/pdf/INSTRUKCJA.pdf', root)),
     'INSTRUKCJA.md': await readFile(new URL('INSTRUKCJA.md', root)),
     'LICENSE.txt': await read('LICENSE.txt'),
-    'THIRD-PARTY-NOTICES.txt': notices,
+    'THIRD-PARTY-NOTICES.txt': await read('THIRD-PARTY-NOTICES.txt'),
   };
   return { 'Douczki.html': page, 'Douczki-macOS.zip': zipSync(files) };
 }

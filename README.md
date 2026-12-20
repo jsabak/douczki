@@ -58,6 +58,23 @@ Use `npm run build` or `npm run package` for the static site and all three porta
 
 The [MIT license](LICENSE) covers the project code, documentation and original materials including the built-in exercise. Keep the copyright and permission notice with copies or substantial portions. Third-party components retain their own terms. See the [piano credits](public/piano/SOURCES.md) and `dist/THIRD-PARTY-NOTICES.txt`. The Windows build adds WebView2 notices. Users retain responsibility for the scores they open.
 
+## Deploy to Cloudflare Pages
+
+In [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages), choose **Create application**, continue to **Pages** and [import an existing Git repository](https://developers.cloudflare.com/pages/get-started/git-integration/). Grant the Cloudflare GitHub app access to `jsabak/douczki` only. Choose the following settings and save the deployment.
+
+| Setting | Value |
+| --- | --- |
+| Project name | `douczki` if available |
+| Production branch | `main` |
+| Framework preset | None |
+| Root directory | Leave blank (repository root) |
+| Build command | `npm run build:cloudflare` |
+| Build output directory | `site` |
+
+Use the default dependency installation and the Node.js version in `.node-version`. Keep automatic production deployments enabled. Each push to `main` runs the Node tests and builds one self-contained `site/index.html`. Share the production URL shown by Pages after a successful deployment. Preview URLs for other branches are public by default. Disable previews in branch settings if unnecessary.
+
+To reproduce locally, run `npm ci` and `npm run build:cloudflare`. The output uses the same HTML generator as `Douczki.html`. The build refuses extra files in `site/` and files over the Pages size limit. Never select `release/` or the repository root as the output directory. See [DR-013](docs/dr/DR-013-cloudflare-pages.md).
+
 ## Serve on a VM
 
 Copy the **contents of dist** to the root of a static HTTPS site. No Node process or database is required on that VM. For example, a Caddy site can serve a directory with this configuration after DNS and certificate access are ready.
