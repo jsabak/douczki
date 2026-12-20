@@ -195,6 +195,13 @@ export class Player {
     this.setSequence(score, 0);
     this.bpm = score.bpm;
   }
+  releaseOutput() {
+    window.clearTimeout(this.suspendTimer);
+    void this.context?.close();
+    this.context = undefined;
+    this.master = undefined;
+    this.channels = [];
+  }
   async prepare() {
     window.clearTimeout(this.suspendTimer);
     if (typeof AudioContext !== 'function')
@@ -212,7 +219,7 @@ export class Player {
       });
       this.setVolume(this.volume);
       this.setMix(this.selected, this.mix);
-      this.loading = Promise.all(
+      this.loading ??= Promise.all(
         samples.map(async ([midi, name]) => {
           const embedded = document.getElementById('piano-' + name)?.textContent;
           const response = await fetch(
@@ -225,8 +232,9 @@ export class Player {
         .then(() => {})
         .catch(() => this.onFallback());
     }
-    await Promise.all([this.context.resume(), this.loading]);
-    return this.context;
+    const context = this.context;
+    await Promise.all([context.resume(), this.loading]);
+    return context;
   }
   setMix(selected: number, mix: Mix) {
     this.selected = selected;

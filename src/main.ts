@@ -121,6 +121,7 @@ const sheet = new Sheet(el('sheet'), score, seekWritten);
 const modes = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-mix]'));
 const guide = el<HTMLDialogElement>('guide');
 const downloads = el<HTMLDialogElement>('downloads');
+const android = /Android/i.test(navigator.userAgent);
 const editor = el<HTMLDialogElement>('loop-editor');
 let first = 1,
   last = score.bars.length,
@@ -158,6 +159,7 @@ function updateMix() {
 }
 function practiceUI() {
   el('mic').setAttribute('aria-checked', String(practice));
+  el('bluetooth-option').hidden = !android || !practice;
   el('feedback').hidden = !practice;
   setText(
     'status',
@@ -280,6 +282,7 @@ function pause() {
   starting = false;
   player.pause();
   cancelAnimationFrame(frame);
+  if (android && mic.active) player.releaseOutput();
   mic.close();
   icon('play', Play, 'Odtwórz');
   practiceUI();
@@ -291,15 +294,26 @@ async function start() {
   icon('play', Pause, 'Pauza');
   practiceUI();
   try {
-    const context = await player.prepare();
+    // On Android a headset can switch profiles when capture starts. Open the
+    // output on the new route. Elsewhere keep resume() in the user gesture.
+    const captureFirst = android && practice;
+    if (captureFirst) player.releaseOutput();
+    const output = captureFirst ? undefined : await player.prepare();
     if (request !== token) return;
     if (practice) {
-      const opened = await mic.open(context, () => {
-        practice = false;
-        pause();
-        notify('Mikrofon został odłączony.');
-      });
+      const opened = await mic.open(
+        () => {
+          practice = false;
+          pause();
+          if (android) player.releaseOutput();
+          notify('Mikrofon został odłączony.');
+        },
+        android && input('bluetooth').checked,
+      );
       if (!opened || request !== token) return;
+      const context = output ?? (await player.prepare());
+      if (request !== token) return;
+      mic.connect(context);
     }
     starting = false;
     if (player.position >= playback.duration && practice) clear();
@@ -637,6 +651,11 @@ click('mic', () => {
   if (resume) void start();
 });
 click('clear', clear);
+input('bluetooth').onchange = () => {
+  if (!practice || (!player.playing && !starting)) return;
+  pause();
+  void start();
+};
 input('seek').oninput = () => seek(+input('seek').value);
 input('tempo').oninput = () => setTempo(+input('tempo').value);
 click('reset-tempo', () => setTempo(score.bpm));
@@ -659,6 +678,7 @@ document.addEventListener('keydown', (e) => {
   if (
     e.code === 'Space' &&
     e.target !== input('follow') &&
+    e.target !== input('bluetooth') &&
     e.target !== lead &&
     (!(e.target instanceof HTMLButtonElement) ||
       !e.target.matches(':focus-visible') ||
