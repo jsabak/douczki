@@ -24,7 +24,7 @@ jobs:
       matrix:
         include:
           - platform: Windows x64
-            runner: windows-2025
+            runner: windows-2022 # See DR-014 for the WebView2 check on Server 2025
             archive: Douczki-Windows-x64.zip
           - platform: macOS offline
             runner: macos-15
@@ -41,28 +41,10 @@ jobs:
       - name: Check formatting, unit tests, browser suite and offline archive
         if: runner.os == 'macOS'
         run: npm run release:portable
-      - name: Ensure WebView2 Runtime is installed on the Windows runner
+      - name: Report WebView2 Runtime on the Windows runner
         if: runner.os == 'Windows'
-        shell: pwsh
         run: |
-          $runtime = '\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
-          function Get-WebViewVersion {
-            foreach ($root in 'HKLM:\SOFTWARE\WOW6432Node', 'HKCU:\Software') {
-              $v = Get-ItemPropertyValue -LiteralPath ($root + $runtime) -Name pv -ErrorAction SilentlyContinue
-              if ($v -and $v -ne '0.0.0.0') { return $v }
-            }
-          }
-          if (!(Get-WebViewVersion)) {
-            $setup = Join-Path $env:RUNNER_TEMP 'MicrosoftEdgeWebview2Setup.exe'
-            Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $setup
-            $sig = Get-AuthenticodeSignature -LiteralPath $setup
-            if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'CN=Microsoft Corporation,') {
-              throw 'Invalid Microsoft installer signature.'
-            }
-            $install = Start-Process -FilePath $setup -ArgumentList '/silent', '/install' -WindowStyle Hidden -Wait -PassThru
-            if (!(Get-WebViewVersion)) { throw "WebView2 install failed ($($install.ExitCode))." }
-          }
-          Write-Host "WebView2 Runtime $(Get-WebViewVersion)"
+          Get-ItemPropertyValue -LiteralPath 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' -Name pv
       - name: Build and exercise the standalone EXE with WebView2
         if: runner.os == 'Windows'
         run: npm run desktop && npm run test:desktop

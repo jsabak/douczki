@@ -6,6 +6,8 @@ Douczki pomagają chórzystom ćwiczyć swoje partie z plików MuseScore. Aplika
 
 **[Instrukcja dla chórzysty](INSTRUKCJA.md)** · **[Instrukcja PDF](output/pdf/INSTRUKCJA.pdf)** · **[Decyzje techniczne](docs/dr/DR-001-browser.md)** · **[Kontrola jakości](docs/dr/DR-003-quality.md)**
 
+**[Paczki dla Windows i macOS](https://github.com/jsabak/douczki/releases)** · **[Jak przygotować wydanie](docs/RELEASES.md)**
+
 ## Build all distributions
 
 On a Windows x64 desktop with the tools below, run `npm ci` once and **`npm run release`** for a checked release. The command builds the website once, verifies the web and offline editions, then builds and tests the Windows application. Use `npm run release:portable` on a Mac or Linux to build and check the first three files.
@@ -113,7 +115,7 @@ Record changes to playback semantics, input assumptions, privacy or quality gate
 
 ## Release a version
 
-Apply [DR-009](docs/dr/DR-009-releases.md). Run `npm version minor --no-git-tag-version` for compatible features. Use `patch` for a fix or `major` for a breaking release. Add the new version, release date and Polish notes at the top of `src/releases.json`. Refresh the PDF and run `npm run release` on Windows. The app and EXE use the version in `package.json`.
+Follow the [GitHub release procedure](docs/RELEASES.md) for pull requests, release rehearsals and publication. Apply [DR-009](docs/dr/DR-009-releases.md). Run `npm version minor --no-git-tag-version` for compatible features. Use `patch` for a fix or `major` for a breaking release. Add the new version, release date and Polish notes at the top of `src/releases.json`. Refresh the PDF and run `npm run release` on Windows. The app and EXE use the version in `package.json`.
 
 ### Refresh the PDF
 
