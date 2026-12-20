@@ -47,7 +47,10 @@ jobs:
           $v = Get-ItemPropertyValue -LiteralPath 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' -Name pv
           $wv = Join-Path ${env:ProgramFiles(x86)} "Microsoft\EdgeWebView\Application\$v\msedgewebview2.exe"
           Get-Item -LiteralPath $wv | Select-Object FullName, Length
-          Get-Service -Name Audiosrv | Select-Object Name, Status
+          if ((Get-Service Audiosrv).Status -ne 'Running') {
+            Set-Service -Name Audiosrv -StartupType Manual
+            Start-Service -Name Audiosrv
+          }
       - name: Build and exercise the standalone EXE with WebView2
         if: runner.os == 'Windows'
         run: npm run desktop && npm run test:desktop

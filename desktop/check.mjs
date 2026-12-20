@@ -1,6 +1,6 @@
 // Exercise a copy of the real EXE. Test-only WebView2 switches use an isolated
 // profile, synthetic capture devices and an ephemeral local automation port.
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import { copyFile, readFile, mkdtemp, mkdir, readdir, realpath, rm } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { resolve, join } from 'node:path';
@@ -59,6 +59,20 @@ try {
     } catch {}
   }
   if (!port) {
+    if (process.env.GITHUB_ACTIONS)
+      console.error(
+        execFileSync(
+          'powershell.exe',
+          [
+            '-NoProfile',
+            '-Command',
+            'Get-Process -Id ' +
+              child.pid +
+              ' | Format-List MainWindowTitle, Responding, SessionId, CPU, StartTime; Get-Process -Name msedgewebview2 -ErrorAction SilentlyContinue | Select-Object Name,CPU,MainWindowTitle; Write-Output Done',
+          ],
+          { encoding: 'utf8' },
+        ),
+      );
     console.error('Test profile', await readdir(profile).catch(() => []));
     console.error('WebView data', await readdir(join(profile, 'EBWebView')).catch(() => []));
     if (process.env.GITHUB_ACTIONS) {
