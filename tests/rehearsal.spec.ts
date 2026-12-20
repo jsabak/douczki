@@ -570,6 +570,60 @@ test('MuseScore line, page and section breaks survive reflow and a change of voi
   await expect(page.locator('#seek')).toHaveAttribute('max', '28');
 });
 
+test('inline meter changes preserve four-bar systems, low lyrics and repeat navigation', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 1200 });
+  await page.goto('/');
+  const staff = (part: number) =>
+    '<Staff>' +
+    Array.from({ length: 12 }, (_, i) => {
+      const time = i === 3 ? 2 : i === 5 ? 4 : 0;
+      const mark = time ? '<TimeSig><sigN>' + time + '</sigN><sigD>4</sigD></TimeSig>' : '';
+      const line = !part && i % 4 === 3 ? '<LayoutBreak><subtype>line</subtype></LayoutBreak>' : '';
+      const note = chord(part === 1 && i === 3 ? 57 : 65).replace(
+        '<Note>',
+        '<Lyrics><text>la</text></Lyrics><Note>',
+      );
+      return (
+        '<Measure>' +
+        line +
+        (!part && i === 3 ? '<endRepeat>2</endRepeat>' : '') +
+        '<voice>' +
+        mark +
+        note +
+        '</voice></Measure>'
+      );
+    }).join('') +
+    '</Staff>';
+  await open(page, '<museScore><Score>' + staff(0) + staff(1) + staff(2) + '</Score></museScore>');
+  await expect(page.locator('#bar')).toContainText('z 12');
+  const rows = page.locator('.system svg');
+  await expect
+    .poll(() => rows.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label'))))
+    .toEqual(['Takty 1–4', 'Takty 5–8', 'Takty 9–12']);
+  await expect(page.locator('.meter[data-meter="2/4"][data-measure="4"]')).toHaveCount(3);
+  await expect(page.locator('.meter[data-meter="4/4"][data-measure="6"]')).toHaveCount(3);
+  await expect(page.locator('.meter')).toHaveCount(9);
+  const alt = rows.first().locator('.staff').nth(1);
+  const note = alt.locator('.note').last();
+  const lyric = alt.locator('.lyric').last();
+  const gap =
+    (await lyric.evaluate((el) => Number(el.getAttribute('y')))) -
+    (await note
+      .locator('.music')
+      .last()
+      .evaluate((el) => Number(el.getAttribute('y'))));
+  expect(gap).toBeGreaterThanOrEqual(20);
+  await page.locator('#seek').fill('26');
+  await expect(page.locator('#bar')).toContainText('Takt 4 z 12 · wykonanie 2/2');
+  await page.locator('#next').click();
+  await expect(page.locator('#bar')).toHaveText('Takt 5 z 12');
+  await page.locator('#next').click();
+  expect(await position(page)).toBe(30);
+  await expect(page.locator('.chosen .current[data-beat="16"]')).toBeInViewport();
+});
+
 test('system locks reference both measure IDs and keep the interior on one line when it fits', async ({
   page,
 }) => {

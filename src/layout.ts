@@ -2,14 +2,27 @@ import type { Bar, Note } from './score.ts';
 
 export const staffLeft = 82;
 type Measured = { bar: Bar; width: number };
-type Row = { start: number; end: number; indent: number; showTime: boolean; width: number };
+type Row = {
+  start: number;
+  end: number;
+  indent: number;
+  showTime: boolean;
+  width: number;
+  stretch: number;
+};
+
+// A changed signature occupies fixed space, whether it follows a clef or a barline.
+export function meterWidth(bar: Bar, previous?: Bar) {
+  if (previous && bar.meter[0] === previous.meter[0] && bar.meter[1] === previous.meter[1])
+    return 0;
+  return Math.max(...bar.meter) > 9 ? 40 : 25;
+}
 
 function boundary(bar: Bar, next?: Bar) {
   if (
     !next ||
     bar.breakAfter === 'force' ||
     bar.key !== next.key ||
-    bar.meter.join() !== next.meter.join() ||
     bar.clefs.join() !== next.clefs.join()
   )
     return { required: true, penalty: 0 };
@@ -34,29 +47,36 @@ function boundary(bar: Bar, next?: Bar) {
 export function planSystems(bars: Measured[], width: number): Row[] {
   const count = bars.length;
   const edges = bars.map(({ bar }, i) => boundary(bar, bars[i + 1]?.bar));
+  const meters = bars.map(({ bar }, i) => meterWidth(bar, bars[i - 1]?.bar));
   const cost = new Float64Array(count + 1);
   const choices: Row[] = [];
   for (let start = count - 1; start >= 0; start--) {
     const first = bars[start].bar;
-    const showTime = !start || bars[start - 1].bar.meter.join() !== first.meter.join();
-    const indent =
-      staffLeft +
-      53 +
-      Math.abs(first.key) * 10 +
-      (showTime ? (Math.max(...first.meter) > 9 ? 40 : 25) : 0);
-    const space = Math.max(1, width - indent - 2);
+    const showTime = meters[start] > 0;
+    const indent = staffLeft + 53 + Math.abs(first.key) * 10 + meters[start];
+    let fixed = indent + 2;
     let used = 0;
     cost[start] = Infinity;
     for (let i = start; i < count; i++) {
       used += bars[i].width;
+      if (i > start) fixed += meters[i];
       // A single oversized bar scrolls horizontally. Never split the bar.
-      if (i > start && used > space * 1.04) break;
-      const rowWidth = i === start ? Math.max(width, used + indent + 2) : width;
-      const deviation = 1 - used / (rowWidth - indent - 2);
-      const total = deviation ** 2 + edges[i].penalty + cost[i + 1];
+      if (i > start && used > (width - fixed) * 1.04) break;
+      const rowWidth = i === start ? Math.max(width, used + fixed) : width;
+      const deviation = 1 - used / (rowWidth - fixed);
+      // Avoid isolating a bar merely to keep a word or a slur together.
+      const single = i === start ? 0.08 : 0;
+      const total = deviation ** 2 + single + edges[i].penalty + cost[i + 1];
       if (total <= cost[start]) {
         cost[start] = total;
-        choices[start] = { start, end: i + 1, indent, showTime, width: rowWidth };
+        choices[start] = {
+          start,
+          end: i + 1,
+          indent,
+          showTime,
+          width: rowWidth,
+          stretch: (rowWidth - fixed) / used,
+        };
       }
       if (edges[i].required) break;
     }

@@ -9,7 +9,7 @@ import {
 } from './score.ts';
 import type { Verdict } from './pitch.ts';
 import { caption } from './navigation.ts';
-import { planSystems, staffLeft as left } from './layout.ts';
+import { meterWidth, planSystems, staffLeft as left } from './layout.ts';
 
 const NS = 'http://www.w3.org/2000/svg';
 function svg<K extends keyof SVGElementTagNameMap>(
@@ -61,6 +61,21 @@ function keyAlter(tone: Tone, key: number) {
   const index = order.indexOf((tone.step + 7) % 7);
   return key > 0 && index < key ? 1 : key < 0 && index >= 7 + key ? -1 : 0;
 }
+function drawMeter(parent: Element, bar: Bar, x: number, top: number) {
+  const group = svg(parent, 'g', {
+    class: 'meter',
+    'data-meter': bar.meter.join('/'),
+    'data-measure': bar.index + 1,
+  });
+  const columns = Math.max(...bar.meter) > 9 ? 2 : 1;
+  for (const [i, num] of bar.meter.entries()) {
+    const digits = String(num);
+    const start = x + 6 + (columns - digits.length) * 7.5;
+    [...digits].forEach((ch, j) =>
+      glyph(group, start + j * 15, top + 10 + i * 20, 0xe080 + Number(ch)),
+    );
+  }
+}
 function header(
   parent: Element,
   bar: Bar,
@@ -79,14 +94,7 @@ function header(
     glyph(parent, x, top + (positions[i] + delta) * 5, bar.key < 0 ? 0xe260 : 0xe262);
     x += 10;
   }
-  if (showTime) {
-    for (const [i, num] of bar.meter.entries()) {
-      const digits = String(num);
-      [...digits].forEach((ch, j) =>
-        glyph(parent, x + 6 + j * 15, top + 10 + i * 20, 0xe080 + Number(ch)),
-      );
-    }
-  }
+  if (showTime) drawMeter(parent, bar, x, top);
 }
 type Beam = { up: boolean; tip: number };
 function drawBeams(row: Element, notes: Note[], cx: (n: Note) => number, y: number, clef: Clef) {
@@ -185,7 +193,8 @@ function measure(bar: Bar) {
   const after = bar.direction?.times ? 16 : 0;
   const label = caption(bar.direction);
   const width = Math.max(
-    110,
+    // A sustained chord needs only one column, even across several staves.
+    slots.length === 1 ? 72 : 110,
     Math.min(290, 48 + label.length * 8),
     sizes.reduce((a, b) => a + b, 0) + 12 + before + after,
   );
@@ -207,6 +216,8 @@ type System = {
   showTime: boolean;
   scale: number;
   spacing: number;
+  stretch: number;
+  lyricY: number[];
   positions: { beat: number; x: number }[];
 };
 export class Sheet {
@@ -262,13 +273,24 @@ export class Sheet {
       this.zoom * (available < 600 ? Math.min(0.9, Math.max(0.69, available / 478)) : 1);
     const width = Math.max(340, available / scale);
     const bars = this.score.bars.map(measure);
-    for (const { start, end, indent, showTime, width: size } of planSystems(bars, width)) {
+    for (const { start, end, indent, showTime, width: size, stretch } of planSystems(bars, width)) {
       const group = bars.slice(start, end);
       const el = document.createElement('div');
       el.className = 'system';
       el.dataset.row = String(this.systems.length);
-      const spacing = 107;
-      const height = spacing * (this.score.parts.length - 1) + 147;
+      // Keep all syllables on a staff aligned below its lowest sung note.
+      const lyricY = this.score.parts.map(() => 73);
+      for (const { bar } of group) {
+        for (const note of bar.notes) {
+          if (!note.lyric) continue;
+          const bottom = clefs[bar.clefs[note.part]][2];
+          for (const tone of note.tones)
+            lyricY[note.part] = Math.max(lyricY[note.part], 40 + (bottom - tone.step) * 5 + 22);
+        }
+      }
+      const extra = Math.max(...lyricY) - 73;
+      const spacing = 107 + extra;
+      const height = spacing * (this.score.parts.length - 1) + 147 + extra;
       el.style.width = size * scale + 'px';
       el.style.height = height * scale + 'px';
       const sys: System = {
@@ -280,6 +302,8 @@ export class Sheet {
         showTime,
         scale,
         spacing,
+        stretch,
+        lyricY,
         positions: [],
       };
       this.systems.push(sys);
@@ -297,7 +321,7 @@ export class Sheet {
   }
   private paint(sys: System) {
     if (sys.el.childElementCount) return;
-    const { el, width, height, bars, indent, showTime, spacing } = sys;
+    const { el, width, height, bars, indent, showTime, spacing, stretch, lyricY } = sys;
     const root = svg(el, 'svg', {
       viewBox: '0 0 ' + width + ' ' + height,
       width: '100%',
@@ -312,7 +336,7 @@ export class Sheet {
       x: 0,
       y: top - 20,
       width,
-      height: 102,
+      height: spacing - 5,
       rx: 10,
     });
     tint.setAttribute('transform', 'translate(0 ' + this.selected * spacing + ')');
@@ -378,9 +402,15 @@ export class Sheet {
     }
     let boundary = left,
       x = indent;
-    const stretch = (width - 2 - indent) / bars.reduce((sum, b) => sum + b.width, 0);
     for (const layout of bars) {
       const { bar, slots, sizes, before, after, label } = layout;
+      if (bar !== first) {
+        const meter = meterWidth(bar, this.score.bars[bar.index - 1]);
+        if (meter) {
+          rows.forEach((row, part) => drawMeter(row, bar, x, top + part * spacing));
+          x += meter;
+        }
+      }
       const end = x + layout.width * stretch;
       const number = bar.index + 1;
       const marker = svg(root, 'g', { 'data-bar': number, class: 'bar-label' });
@@ -429,7 +459,7 @@ export class Sheet {
           this.nodes.set(note.id, node);
           this.color(note.id);
           if (note.lyric) {
-            const lyric = text(row, at, y + 73, note.lyric, 'lyric');
+            const lyric = text(row, at, y + lyricY[part], note.lyric, 'lyric');
             if (note.lyric.length > 12) {
               lyric.setAttribute('textLength', '102');
               lyric.setAttribute('lengthAdjust', 'spacingAndGlyphs');
@@ -439,7 +469,7 @@ export class Sheet {
               const center = next
                 ? (at + cx(next)) / 2 + (note.lyric.length - next.lyric.length) * 1.8
                 : end - 5;
-              text(row, center, y + 73, '-', 'lyric');
+              text(row, center, y + lyricY[part], '-', 'lyric');
             }
           }
           if ((note.slur || note.tones.some((t) => t.tie)) && note.tones.length) {

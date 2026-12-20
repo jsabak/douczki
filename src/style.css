@@ -360,6 +360,7 @@ h1 {
 #sheet {
   flex: 1;
   overflow: auto;
+  scrollbar-gutter: stable;
   position: relative;
   padding: 14px 22px 26px;
   scrollbar-color: #d8d6e5 transparent;
