@@ -39,6 +39,7 @@ body {
   overflow: hidden;
 }
 button,
+select,
 input {
   font: inherit;
   color: inherit;
@@ -523,6 +524,20 @@ h2 {
   height: 50px;
   padding-inline: 15px;
 }
+.cursor-lead {
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 680;
+  gap: 8px;
+}
+#cursor-lead {
+  border: 1px solid #e1e0e9;
+  border-radius: 9px;
+  background: var(--tint);
+  color: var(--deep);
+  padding: 8px;
+  font-size: 16px;
+}
 .radio {
   margin-left: auto;
   border-radius: 50%;
@@ -689,7 +704,7 @@ footer button:hover {
   color: #ccbcff;
   background: #ffffff20;
 }
-.row {
+.transport .row {
   height: 27px;
 }
 .time {

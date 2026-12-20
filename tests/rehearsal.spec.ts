@@ -181,6 +181,56 @@ test('piano decodes, signals reach output, tempo and mix change during playback'
   expect(await position(page)).toBe(32);
 });
 
+test('mobile cursor follows the audio clock across skipped frames, tempo changes and loops', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.addInitScript(() => {
+    let seconds = 0;
+    Object.defineProperty(AudioContext.prototype, 'currentTime', { get: () => seconds });
+    let pending: FrameRequestCallback;
+    window.requestAnimationFrame = (callback) => {
+      pending = callback;
+      Object.assign(window, { frameRequested: true });
+      return 1;
+    };
+    Object.assign(window, {
+      frameAt(ms: number) {
+        seconds = ms / 1000;
+        pending(ms);
+        return document.querySelector<SVGGElement>('.current')!.dataset.beat;
+      },
+    });
+  });
+  const frameAt = (ms: number) =>
+    page.evaluate((t) => (window as unknown as { frameAt(ms: number): string }).frameAt(t), ms);
+  await page.goto('/');
+  await page.locator('#settings').click();
+  const lead = page.getByLabel('Pokaż nuty wcześniej');
+  await expect(lead).toHaveValue('0');
+  await lead.selectOption('200');
+  await page.reload();
+  await page.locator('#settings').click();
+  await expect(lead).toHaveValue('200');
+  await page.locator('#close').click();
+  await chooseLoop(page, 1, 1);
+  await page.locator('#tempo').fill('120');
+  await page.locator('#play').click();
+  await page.waitForFunction(() => 'frameRequested' in window, undefined, { polling: 20 });
+  expect(await frameAt(290)).toBe('0');
+  expect(await frameAt(310)).toBe('1');
+  expect(await frameAt(1150)).toBe('2');
+  expect(await position(page)).toBeCloseTo(2.3);
+  await page.locator('#tempo').fill('60');
+  expect(await frameAt(1640)).toBe('2');
+  expect(await frameAt(1660)).toBe('3');
+  expect(await frameAt(2700)).toBe('0');
+  expect(await position(page)).toBeCloseTo(3.85);
+  await page.locator('#play').click();
+  await expect(page.locator('.current')).toHaveAttribute('data-beat', '3');
+  expect(await position(page)).toBeCloseTo(3.85);
+});
+
 test('long scores only paint nearby systems and follow a distant seek', async ({ page }) => {
   await page.goto('/');
   const long = score(4).replace(/<Measure>[\s\S]*?<\/Measure>/g, (bar) => bar.repeat(160));

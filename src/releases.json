@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.3.1",
+    "date": "2026-12-20",
+    "changes": [
+      "Jeśli słyszysz dźwięk przed podświetleniem nuty, wybierz „Pokaż nuty wcześniej”. Możesz przyspieszyć podświetlenie o maksymalnie 250 ms bez zmiany tempa i oceny śpiewu.",
+      "Kursor dokładniej śledzi muzykę na telefonie, także po zmianie tempa i przy powrocie na początek pętli."
+    ]
+  },
+  {
     "version": "0.3.0",
     "date": "2026-12-20",
     "changes": [

@@ -46,6 +46,18 @@ export function sounds(score: Score) {
   return result.sort((a, b) => a.start - b.start);
 }
 
+function passTiming(score: Score, range: Region, part: number, practice: boolean, origin: number) {
+  const [total, denominator] = atBeat(score.bars, range.start)!.meter;
+  const unit = 4 / denominator;
+  const entrance = origin + (practice ? total * unit : 0);
+  const end = entrance + (range.end - range.start);
+  const first = practice
+    ? score.tracks[part].find((n) => n.end > range.start && n.start < range.end && n.tones.length)
+    : undefined;
+  const pitch = first?.tones[0].midi;
+  return { origin, entrance, end, range, total, unit, pitch };
+}
+
 // Each pass has its own score interval. Audio events use a continuous beat clock
 // so the scheduler can queue the next entrance before this pass has ended.
 export function planPass(
@@ -56,15 +68,9 @@ export function planPass(
   practice: boolean,
   origin = 0,
 ) {
-  const [total, denominator] = atBeat(score.bars, range.start)!.meter;
-  const unit = 4 / denominator;
-  const entrance = origin + (practice ? total * unit : 0);
-  const end = entrance + (range.end - range.start);
+  const timing = passTiming(score, range, part, practice, origin);
+  const { entrance, end, total, unit, pitch } = timing;
   const events: Sound[] = [];
-  const first = practice
-    ? score.tracks[part].find((n) => n.end > range.start && n.start < range.end && n.tones.length)
-    : undefined;
-  const pitch = first?.tones[0].midi;
   if (practice) {
     if (pitch !== undefined)
       events.push({ part, midi: pitch, start: origin, end: entrance, cue: 'guide' });
@@ -88,7 +94,7 @@ export function planPass(
       end: Math.min(end, entrance + (sound.end - range.start)),
     });
   }
-  return { events, index: 0, origin, entrance, end, range, total, unit, pitch };
+  return { events, index: 0, ...timing };
 }
 type Pass = ReturnType<typeof planPass>;
 const samples: [number, string, number][] = [
@@ -156,11 +162,28 @@ export class Player {
   private get beat() {
     return this.anchor + ((this.context!.currentTime - this.clock) * this.bpm) / 60;
   }
-  get countIn() {
-    if (!this.playing || !this.practice) return;
-    const { origin, entrance, total, unit, pitch } = this.current;
-    const beat = this.beat;
-    if (beat < entrance) return { number: 1 + Math.floor((beat - origin) / unit), total, pitch };
+  get countingIn() {
+    return this.playing && this.beat < this.current.entrance;
+  }
+  // Preview only the display. The audio scheduler, seeking and microphone use the real beat.
+  display(leadMs: number) {
+    if (!this.playing) return { position: this.stoppedAt };
+    let beat = this.beat + (leadMs * this.bpm) / 60000;
+    let timing: ReturnType<typeof passTiming> = this.current;
+    if (this.repeat && beat >= timing.end) {
+      // The display may look further ahead than the audio queue.
+      timing =
+        this.next ?? passTiming(this.score, this.repeat, this.selected, this.practice, timing.end);
+      beat = timing.origin + ((beat - timing.origin) % (timing.end - timing.origin));
+    }
+    const { origin, entrance, range, total, unit, pitch } = timing;
+    if (beat < entrance)
+      return {
+        position: range.start,
+        count: { number: 1 + Math.floor((beat - origin) / unit), total, pitch },
+      };
+    // Keep the last note lit until playback actually finishes.
+    return { position: Math.min(range.end - 1e-7, range.start + (beat - entrance)) };
   }
   get position() {
     if (!this.playing) return this.stoppedAt;
