@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.3.2",
+    "date": "2026-12-20",
+    "changes": [
+      "Na Androidzie Douczki uruchamiają odsłuch po włączeniu mikrofonu. Jeśli w słuchawkach nadal nie słyszysz muzyki, w sekcji „Ćwicz śpiew” zaznacz „Tryb Bluetooth”.",
+      "Na stronie Douczek wybierz „Pobierz”, aby pobrać najnowszą wersję dla Windows lub macOS. Przy każdym pliku znajdziesz instrukcję uruchomienia."
+    ]
+  },
+  {
     "version": "0.3.1",
     "date": "2026-12-20",
     "changes": [
