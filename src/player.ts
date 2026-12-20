@@ -174,6 +174,10 @@ export class Player {
   }
   async prepare() {
     window.clearTimeout(this.suspendTimer);
+    if (typeof AudioContext !== 'function')
+      throw new Error(
+        'Ta przeglądarka nie obsługuje dźwięku Web Audio. Otwórz Douczki w aktualnej wersji Chrome.',
+      );
     if (!this.context) {
       const context = (this.context = new AudioContext({ latencyHint: 'interactive' }));
       this.master = context.createGain();
@@ -187,7 +191,10 @@ export class Player {
       this.setMix(this.selected, this.mix);
       this.loading = Promise.all(
         samples.map(async ([midi, name]) => {
-          const response = await fetch(import.meta.env.BASE_URL + 'piano/' + name + '.mp3');
+          const embedded = document.getElementById('piano-' + name)?.textContent;
+          const response = await fetch(
+            embedded || import.meta.env.BASE_URL + 'piano/' + name + '.mp3',
+          );
           if (!response.ok) throw new Error(name);
           this.bank.set(midi, await context.decodeAudioData(await response.arrayBuffer()));
         }),

@@ -77,8 +77,13 @@ export class Microphone {
   }
   async open(context: AudioContext, onLost: () => void) {
     this.close();
+    const localFile = location.protocol === 'file:';
     if (!navigator.mediaDevices?.getUserMedia)
-      throw new Error('Dostęp do mikrofonu wymaga HTTPS lub adresu localhost.');
+      throw new Error(
+        localFile
+          ? 'Ta przeglądarka nie udostępnia mikrofonu plikom lokalnym. Otwórz Douczki.html w Chrome.'
+          : 'Dostęp do mikrofonu wymaga HTTPS lub adresu localhost.',
+      );
     const request = this.request;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -111,7 +116,9 @@ export class Microphone {
       this.close();
       if (error instanceof DOMException && error.name === 'NotAllowedError')
         throw new Error(
-          'Brak zgody na mikrofon. Zezwól na dostęp w przeglądarce i spróbuj ponownie.',
+          localFile
+            ? 'Brak zgody na mikrofon. Sprawdź dostęp w przeglądarce i ustawieniach systemu. Możesz też otworzyć plik w Chrome.'
+            : 'Brak zgody na mikrofon. Zezwól na dostęp w przeglądarce i spróbuj ponownie.',
         );
       throw new Error('Nie można uruchomić mikrofonu. Sprawdź podłączenie i ustawienia wejścia.');
     }
