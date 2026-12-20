@@ -2,6 +2,8 @@
 
 **Status** Accepted, 2026-12-20. Extends DR-002.
 
+[DR-010](DR-010-inline-meter.md) supersedes the mandatory break at a meter change and revises the cost of single-bar systems in 0.2.1.
+
 ## Decision
 
 Use dynamic programming over the written measures. Keep one shared layout for all voices and visits. Recompute it on import, zoom or resize. Leave the playback clock unchanged.

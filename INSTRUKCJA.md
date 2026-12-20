@@ -32,7 +32,7 @@ Kliknięcie nuty przenosi do tego miejsca. Przyciski po bokach odtwarzania zmien
 
 Douczki dobierają liczbę taktów w wierszu do szerokości ekranu i powiększenia. Starają się kończyć wiersz na granicy frazy i unikać dzielenia słowa lub łuku. Wszystkie głosy mają wspólny podział.
 
-Jeśli w MuseScore ręcznie wstawisz koniec wiersza, strony lub sekcji, kolejny takt zacznie się w nowym wierszu. Na telefonie lub przy dużym powiększeniu mogą pojawić się dodatkowe podziały. Pojedynczy bardzo szeroki takt można przewinąć w poziomie.
+Jeśli w MuseScore ręcznie wstawisz koniec wiersza, strony lub sekcji, kolejny takt zacznie się w nowym wierszu. Zmiana metrum może pojawić się w środku wiersza. Na telefonie lub przy dużym powiększeniu mogą pojawić się dodatkowe podziały. Pojedynczy bardzo szeroki takt można przewinąć w poziomie.
 
 ## Powtórki i skoki zapisane w nutach
 
