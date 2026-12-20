@@ -18,7 +18,7 @@ Ta wersja pliku EXE nie ma podpisu cyfrowego. Windows może wyświetlić ostrze�
 
 ## Wersja przeglądarkowa
 
-Jeśli masz link od prowadzącego, otwórz go w przeglądarce. Nie potrzebujesz konta.
+Otwórz [douczki.pages.dev](https://douczki.pages.dev/) lub link od prowadzącego. Nie potrzebujesz konta. Aby ćwiczyć bez internetu, wybierz **Pobierz** i swój system.
 
 Jeśli masz paczkę **Douczki.zip**, rozpakuj ją w całości. Do uruchomienia lokalnego potrzebny jest [Node.js](https://nodejs.org/) w wersji co najmniej 24.2. Na Windowsie uruchom `Douczki.cmd`. W innym systemie przejdź w terminalu do rozpakowanego folderu i wykonaj `node scripts/serve.mjs`.
 
@@ -92,6 +92,7 @@ Obok rozwiń **Źródła i licencje**. Douczki są dostępne na licencji MIT. Mo
 
 ## Gdy coś nie działa
 
+- **Cisza w słuchawkach Bluetooth na Androidzie**. Jeśli po włączeniu mikrofonu muzyka znika, zaznacz **Tryb Bluetooth** w sekcji **Ćwicz śpiew**.
 - **Brak oceny**. Sprawdź uprawnienia do mikrofonu w pasku adresu. Wybierz właściwe wejście w ustawieniach urządzenia. Przy zdalnym dostępie użyj adresu HTTPS. Pozostaw kartę z nutami na pierwszym planie.
 - **Nuty przesuwają się za szybko**. Tempo jest podane w ćwierćnutach na minutę. Przy zmianach tempa zapisanych w utworze aplikacja korzysta z jednego ustawienia. Skoryguj je suwakiem.
 - **Nie można otworzyć utworu**. Poproś o plik z jedną pięciolinią na głos, od jednej do czterech pięciolinii, do 500 taktów i 16 MB. Najlepiej zapisać go ponownie w MuseScore 4.
