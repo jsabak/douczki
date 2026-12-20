@@ -159,16 +159,16 @@ export class Player {
   get playing() {
     return this.timer !== undefined;
   }
-  private get beat() {
-    return this.anchor + ((this.context!.currentTime - this.clock) * this.bpm) / 60;
+  private beatAt(now = this.context!.currentTime) {
+    return this.anchor + ((now - this.clock) * this.bpm) / 60;
   }
   get countingIn() {
-    return this.playing && this.beat < this.current.entrance;
+    return this.playing && this.beatAt() < this.current.entrance;
   }
   // Preview only the display. The audio scheduler, seeking and microphone use the real beat.
   display(leadMs: number) {
     if (!this.playing) return { position: this.stoppedAt };
-    let beat = this.beat + (leadMs * this.bpm) / 60000;
+    let beat = this.beatAt() + (leadMs * this.bpm) / 60000;
     let timing: ReturnType<typeof passTiming> = this.current;
     if (this.repeat && beat >= timing.end) {
       // The display may look further ahead than the audio queue.
@@ -188,7 +188,7 @@ export class Player {
   get position() {
     if (!this.playing) return this.stoppedAt;
     const { range, entrance } = this.current;
-    return Math.min(range.end, range.start + Math.max(0, this.beat - entrance));
+    return Math.min(range.end, range.start + Math.max(0, this.beatAt() - entrance));
   }
   load(score: Score) {
     this.pause();
@@ -246,8 +246,9 @@ export class Player {
   }
   setTempo(bpm: number) {
     if (this.playing) {
-      this.anchor = this.beat;
-      this.clock = this.context!.currentTime;
+      const now = this.context!.currentTime;
+      this.anchor = this.beatAt(now);
+      this.clock = now;
       // Keep the attacks of sounding notes. Reschedule only future starts and tails.
       for (const item of this.live) {
         if (item.time > this.clock) {
@@ -293,7 +294,7 @@ export class Player {
     this.next = undefined;
     this.clock = this.context.currentTime;
     this.timer = window.setInterval(() => this.schedule(), 25);
-    this.schedule();
+    this.schedule(this.clock);
   }
   pause() {
     window.clearTimeout(this.suspendTimer);
@@ -317,10 +318,9 @@ export class Player {
     }
     this.live.clear();
   }
-  private schedule() {
-    const context = this.context!;
-    const now = context.currentTime,
-      beat = this.beat;
+  private schedule(now = this.context!.currentTime) {
+    // AudioContext can advance between reads. Derive event times from one sample.
+    const beat = this.beatAt(now);
     const seconds = 60 / this.bpm;
     if (this.repeat && (this.current.end - beat) * seconds <= lookAhead) {
       this.next ??= planPass(
