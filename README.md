@@ -1,5 +1,7 @@
 # Douczki
 
+**[Otwórz Douczki w przeglądarce](https://douczki.pages.dev/)**
+
 Douczki pomagają chórzystom ćwiczyć swoje partie z plików MuseScore. Aplikacja działa w przeglądarce po polsku, odtwarza głosy na pianinie i ocenia intonację na urządzeniu śpiewającej osoby.
 
 **[Instrukcja dla chórzysty](INSTRUKCJA.md)** · **[Instrukcja PDF](output/pdf/INSTRUKCJA.pdf)** · **[Decyzje techniczne](docs/dr/DR-001-browser.md)** · **[Kontrola jakości](docs/dr/DR-003-quality.md)**
