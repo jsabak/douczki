@@ -7,7 +7,6 @@
 #include <wrl.h>
 #include <WebView2.h>
 #include <algorithm>
-#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -35,18 +34,7 @@ ComPtr<ICoreWebView2Environment> environment;
 ComPtr<ICoreWebView2Controller> controller;
 std::vector<BYTE> score;
 
-void traceBoot(const char* stage) {
-    DWORD written{};
-    WriteFile(GetStdHandle(STD_ERROR_HANDLE), stage, static_cast<DWORD>(strlen(stage)), &written, nullptr);
-}
-
-void fail(const wchar_t* message, HRESULT status = E_FAIL) {
-    // Surface initialization failures to a parent process even if no user can dismiss the dialog.
-    char detail[128]{};
-    const int count = sprintf_s(detail, "Douczki initialization failed (HRESULT 0x%08lX)\n",
-                                static_cast<unsigned long>(status));
-    DWORD written{};
-    if (count > 0) WriteFile(GetStdHandle(STD_ERROR_HANDLE), detail, count, &written, nullptr);
+void fail(const wchar_t* message) {
     MessageBox(window, message, L"Douczki", MB_OK | MB_ICONERROR);
     PostMessage(window, WM_CLOSE, 0, 0);
 }
@@ -163,7 +151,7 @@ HRESULT ready(HRESULT status, ICoreWebView2Controller* created) {
     ComPtr<ICoreWebView2> view;
     if (FAILED(status) || !controller || FAILED(controller->get_CoreWebView2(&view)) ||
         FAILED(configure(view.Get()))) {
-        fail(L"Nie można otworzyć aplikacji. Sprawdź instalację Microsoft Edge WebView2.", status);
+        fail(L"Nie można otworzyć aplikacji. Sprawdź instalację Microsoft Edge WebView2.");
         return S_OK;
     }
     resize();
@@ -182,18 +170,15 @@ void initialize() {
     auto callback = Callback<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler>(
         [](HRESULT status, ICoreWebView2Environment* created) -> HRESULT {
             if (!IsWindow(window)) return S_OK;
-            traceBoot("boot: got environment\n");
             environment = created;
             if (FAILED(status) || !environment || FAILED(environment->CreateCoreWebView2Controller(
                     window, Callback<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler>(ready).Get())))
-                fail(L"Nie można uruchomić WebView2. Sprawdź instalację oraz dostęp do folderu danych.", status);
+                fail(L"Nie można uruchomić WebView2. Sprawdź instalację oraz dostęp do folderu danych.");
             return S_OK;
         });
-    traceBoot("boot: creating environment\n");
-    const HRESULT result = CreateCoreWebView2EnvironmentWithOptions(nullptr, profile.c_str(), nullptr, callback.Get());
-    if (FAILED(result))
+    if (FAILED(CreateCoreWebView2EnvironmentWithOptions(nullptr, profile.c_str(), nullptr, callback.Get())))
         fail(L"Do uruchomienia Douczek potrzebny jest Microsoft Edge WebView2 Runtime. "
-             L"Zainstaluj go ze strony Microsoft i uruchom program ponownie.", result);
+             L"Zainstaluj go ze strony Microsoft i uruchom program ponownie.");
 }
 
 LRESULT CALLBACK messages(HWND hwnd, UINT message, WPARAM w, LPARAM l) {
@@ -226,7 +211,6 @@ LRESULT CALLBACK messages(HWND hwnd, UINT message, WPARAM w, LPARAM l) {
 } // namespace
 
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
-    traceBoot("boot: WinMain\n");
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     if (FAILED(OleInitialize(nullptr))) return 1;
     WNDCLASS wc{};
@@ -253,10 +237,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
                    L"Douczki", MB_OK | MB_ICONWARNING);
     }
     LocalFree(args);
-    traceBoot("boot: window created\n");
     ShowWindow(window, show);
     initialize();
-    traceBoot("boot: message loop\n");
     MSG message{};
     while (GetMessage(&message, nullptr, 0, 0) > 0) {
         TranslateMessage(&message);

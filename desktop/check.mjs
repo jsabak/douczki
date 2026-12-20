@@ -1,6 +1,6 @@
 // Exercise a copy of the real EXE. Test-only WebView2 switches use an isolated
 // profile, synthetic capture devices and an ephemeral local automation port.
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { copyFile, readFile, mkdtemp, mkdir, readdir, realpath, rm } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { resolve, join } from 'node:path';
@@ -22,10 +22,10 @@ expect(
   (await readFile(join('release', version, 'Douczki.exe'))).equals(archive['Douczki.exe']),
 ).toBe(true);
 expect((await readFile('output/pdf/INSTRUKCJA.pdf')).equals(archive['INSTRUKCJA.pdf'])).toBe(true);
-const parent = await realpath(join(process.env.LOCALAPPDATA, 'Temp'));
-const testRoot = await mkdtemp(join(parent, 'douczki-run-'));
-const profile = join(testRoot, 'profile');
-const folder = join(testRoot, 'Offline test');
+const parent = await realpath('.local/native');
+const testRoot = await mkdtemp(join(parent, 'run-'));
+const profile = process.env.DOUCZKI_CI_PROFILE ?? join(testRoot, 'profile');
+const folder = join(testRoot, 'Pusta próba');
 await mkdir(folder);
 const app = join(folder, 'Douczki.exe');
 await copyFile(join('release', version, 'Douczki.exe'), app);
@@ -33,18 +33,14 @@ const args = process.env.PSALM_145 ? [resolve(process.env.PSALM_145)] : [];
 const child = spawn(app, args, {
   cwd: folder,
   windowsHide: true,
-  stdio: ['ignore', 'inherit', 'pipe'],
+  stdio: 'ignore',
   env: {
     ...process.env,
     WEBVIEW2_USER_DATA_FOLDER: profile,
     WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:
-      '--remote-debugging-port=0 --use-fake-device-for-media-stream --use-fake-ui-for-media-stream' +
-      (process.env.GITHUB_ACTIONS
-        ? ' --disable-gpu --enable-logging --log-file=' + join(testRoot, 'webview.log')
-        : ''),
+      '--remote-debugging-port=0 --use-fake-device-for-media-stream --use-fake-ui-for-media-stream',
   },
 });
-child.stderr.on('data', (data) => console.error(data.toString()));
 let browser;
 try {
   let port;
@@ -58,31 +54,7 @@ try {
       );
     } catch {}
   }
-  if (!port) {
-    if (process.env.GITHUB_ACTIONS)
-      console.error(
-        execFileSync(
-          'powershell.exe',
-          [
-            '-NoProfile',
-            '-Command',
-            'Get-Process -Id ' +
-              child.pid +
-              ' | Format-List MainWindowTitle, Responding, SessionId, CPU, StartTime; Get-Process -Name msedgewebview2 -ErrorAction SilentlyContinue | Select-Object Name,CPU,MainWindowTitle; Write-Output Done',
-          ],
-          { encoding: 'utf8' },
-        ),
-      );
-    console.error('Test profile', await readdir(profile).catch(() => []));
-    console.error('WebView data', await readdir(join(profile, 'EBWebView')).catch(() => []));
-    if (process.env.GITHUB_ACTIONS) {
-      const log = await readFile(join(testRoot, 'webview.log'), 'utf8').catch(
-        () => 'No WebView2 log file.',
-      );
-      console.error(log.slice(-1600));
-    }
-    throw new Error('Cannot reach the test WebView in ' + testRoot);
-  }
+  if (!port) throw new Error('Cannot reach the test WebView in ' + testRoot);
   browser = await chromium.connectOverCDP('http://127.0.0.1:' + port, { timeout: 10000 });
   const context = browser.contexts()[0];
   const page = context.pages()[0] ?? (await context.waitForEvent('page', { timeout: 5000 }));
@@ -157,10 +129,7 @@ try {
 } finally {
   await browser?.close();
   if (child.exitCode === null) child.kill();
-  if (
-    testRoot.startsWith(join(parent, 'douczki-run-')) &&
-    (await realpath(testRoot)) === testRoot
-  ) {
+  if (testRoot.startsWith(join(parent, 'run-')) && (await realpath(testRoot)) === testRoot) {
     await rm(testRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }).catch(
       () => console.warn('Test profile still in use: ' + testRoot),
     );

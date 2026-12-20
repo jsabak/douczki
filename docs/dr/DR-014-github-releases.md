@@ -12,7 +12,7 @@ The [release procedure](../RELEASES.md) requires a manual dispatch from main wit
 
 ## Windows runner
 
-Test on Windows Server 2025. The initial [Server 2025 run](https://github.com/jsabak/douczki/actions/runs/50663637131) and [Server 2022 run](https://github.com/jsabak/douczki/actions/runs/50663878097) timed out waiting for the debugging port. Use a fresh profile in the current user's local temporary folder on each run. Restrict additional WebView2 logging to CI. Do not change the distributed host's browser options.
+Test on Windows Server 2025. The initial [Server 2025 run](https://github.com/jsabak/douczki/actions/runs/50663637131) and [Server 2022 run](https://github.com/jsabak/douczki/actions/runs/50663878097) timed out waiting for the debugging port. [Elevated WebView2 hosts](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/security) ignore environment overrides. On a disposable GitHub-hosted Windows machine, set the WebView2 test profile and simulated device arguments only for Douczki.exe, then remove those two values in a finally block. The test uses an ephemeral loopback port. Local tests still use process environment variables. The distributed EXE has no test flags.
 
 ## Limits
 
