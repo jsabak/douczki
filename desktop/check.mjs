@@ -66,8 +66,13 @@ try {
   await expect(page.locator('#title')).toHaveText(args.length ? 'Psalm 145' : 'Poranek', {
     timeout: 10000,
   });
-  const info = await page.evaluate(async () => {
-    await document.fonts.ready;
+  // The title can appear before the first SVG layout requests the music font.
+  await page.waitForFunction(() =>
+    Array.from(document.fonts).some(
+      (face) => face.family === 'Bravura' && face.status === 'loaded',
+    ),
+  );
+  const info = await page.evaluate(() => {
     return {
       origin: location.origin,
       secure: isSecureContext,
