@@ -11,6 +11,13 @@ import { version } from '../scripts/version.mjs';
 
 if (process.platform !== 'win32') throw new Error('Run this test on a Windows desktop agent.');
 const archive = unzipSync(await readFile(join('release', version, 'Douczki-Windows-x64.zip')));
+expect(Object.keys(archive).sort()).toEqual([
+  'Douczki.exe',
+  'INSTRUKCJA.md',
+  'INSTRUKCJA.pdf',
+  'LICENSE.txt',
+  'THIRD-PARTY-NOTICES.txt',
+]);
 expect(
   (await readFile(join('release', version, 'Douczki.exe'))).equals(archive['Douczki.exe']),
 ).toBe(true);

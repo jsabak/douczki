@@ -14,7 +14,18 @@ function atLeast(left, right) {
   return true;
 }
 
-export function verifyRelease({ repo, ref, sha, reviewed, main, ci, tag, existing, publish }) {
+export function verifyRelease({
+  repo,
+  ref,
+  sha,
+  reviewed,
+  main,
+  ci,
+  tag,
+  existing,
+  publish,
+  packageVersion,
+}) {
   if (
     repo !== 'jsabak/douczki' ||
     ref !== 'refs/heads/main' ||
@@ -34,7 +45,7 @@ export function verifyRelease({ repo, ref, sha, reviewed, main, ci, tag, existin
     ci.conclusion !== 'success'
   )
     throw new Error('Expected successful main push CI for this commit.');
-  if (!numericTag(tag) || tag !== 'v' + version)
+  if (!numericTag(tag) || tag !== 'v' + packageVersion)
     throw new Error('Tag must match the checked package version.');
   // These editions were tagged locally before the GitHub repository existed.
   if (publish && ['v0.3.0', ...existing].some((t) => numericTag(t) && atLeast(t, tag)))
@@ -51,6 +62,7 @@ if (import.meta.main) {
   const sha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   if (sha !== env.GITHUB_SHA) throw new Error('Unexpected checkout.');
   const ci = verifyRelease({
+    packageVersion: version,
     repo: env.GITHUB_REPOSITORY,
     ref: env.GITHUB_REF,
     sha,

@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { verifyRelease } from '../scripts/release.mjs';
-import { version } from '../scripts/version.mjs';
+const version = '0.10.0';
 
 const sha = 'a'.repeat(40);
 const ci = {
@@ -14,6 +14,7 @@ const ci = {
   conclusion: 'success',
 };
 const candidate = {
+  packageVersion: version,
   repo: 'jsabak/douczki',
   ref: 'refs/heads/main',
   sha,
@@ -47,6 +48,8 @@ test('rehearsal requires the reviewed main commit and its successful push CI', (
 test('publication refuses existing tags, downgrades and historical local editions', () => {
   for (const tag of [candidate.tag, 'v999999.0.0'])
     assert.throws(() => verifyRelease({ ...candidate, existing: [tag], publish: true }));
-  if (version === '0.3.0') assert.throws(() => verifyRelease({ ...candidate, publish: true }));
-  else assert.equal(verifyRelease({ ...candidate, existing: ['v0.3.0'], publish: true }), ci.id);
+  assert.throws(() =>
+    verifyRelease({ ...candidate, tag: 'v0.3.0', packageVersion: '0.3.0', publish: true }),
+  );
+  assert.equal(verifyRelease({ ...candidate, existing: ['v0.9.9'], publish: true }), ci.id);
 });
