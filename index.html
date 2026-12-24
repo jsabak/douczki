@@ -2,6 +2,7 @@
 <html lang="pl">
   <head>
     <meta charset="UTF-8" />
+    <meta name="referrer" content="no-referrer" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#251f3c" />
     <link rel="icon" href="/logo.svg" type="image/svg+xml" />
@@ -24,6 +25,15 @@
             hidden
           >
             <i data-lucide="download"></i><span>Pobierz</span>
+          </button>
+          <button
+            id="open-url"
+            aria-label="Otwórz z linku"
+            title="Otwórz z linku"
+            aria-haspopup="dialog"
+            aria-controls="remote"
+          >
+            <i data-lucide="link-2"></i><span>Otwórz z linku</span>
           </button>
           <button id="open" class="primary"><i data-lucide="folder-open"></i>Otwórz utwór</button>
           <input type="file" id="file" accept=".mscz,.mscx" hidden />
@@ -221,6 +231,33 @@
         </div>
       </div>
     </footer>
+    <dialog id="remote" aria-labelledby="remote-title">
+      <form id="url-form" novalidate>
+        <h2 id="remote-title">Otwórz z linku</h2>
+        <label for="score-url">Adres pliku MuseScore</label>
+        <input
+          id="score-url"
+          type="url"
+          autocomplete="off"
+          spellcheck="false"
+          autocapitalize="off"
+          placeholder="https://chor.example/utwor.mscz"
+          aria-describedby="url-hint"
+          autofocus
+          required
+        />
+        <p id="url-hint">
+          Wklej bezpośredni link HTTPS do pliku .mscz lub .mscx (do 16 MB). Plik musi być dostępny
+          bez logowania.
+        </p>
+        <p id="url-status" role="status"></p>
+        <div class="loop-actions">
+          <button id="cancel-url" type="button">Anuluj</button>
+          <button id="copy-url" type="button" hidden>Kopiuj link do próby</button>
+          <button id="submit-url" class="primary" type="submit">Otwórz</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="loop-editor" aria-labelledby="loop-title">
       <form id="loop-form">
         <div class="section-title">
@@ -283,8 +320,10 @@
         <ol>
           <li>
             <strong>Otwórz utwór.</strong> Wybierz plik MuseScore (.mscz lub .mscx) albo przeciągnij
-            go na stronę. Każdy głos powinien mieć osobną pięciolinię. Możesz też zacząć od
-            wyświetlonej partytury.
+            go na stronę. Masz adres pliku? Wybierz „Otwórz z linku” i wklej go. W wersji WWW
+            przycisk „Kopiuj link do próby” tworzy adres Douczek, który od razu otwiera tę
+            partyturę. Udostępniaj w ten sposób tylko publiczne adresy. Każdy głos powinien mieć
+            osobną pięciolinię. Możesz też zacząć od wyświetlonej partytury.
           </li>
           <li>
             <strong>Wybierz głos i odsłuch.</strong> Posłuchaj swojej partii solo, z cichym tłem lub

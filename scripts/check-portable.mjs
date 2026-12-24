@@ -127,6 +127,21 @@ try {
     }
   }
   expect(errors).toEqual([]);
+  if (!webkitOnly) {
+    const url = 'https://scores.example/Online.mscx';
+    await page.route(url, (route) =>
+      route.fulfill({
+        headers: { 'Access-Control-Allow-Origin': '*' },
+        body: xml,
+      }),
+    );
+    await page.locator('#open-url').click();
+    await expect(page.locator('#copy-url')).toBeHidden();
+    await page.locator('#score-url').fill(url);
+    await page.locator('#submit-url').click();
+    await expect(page.locator('#title')).toHaveText('Online');
+    expect(errors).toEqual([url]);
+  }
   expect(await page.evaluate(() => window.violations)).toEqual([]);
   console.log(
     'PASS',

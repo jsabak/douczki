@@ -8,6 +8,7 @@ import {
   CircleQuestionMark,
   Download,
   FolderOpen,
+  Link2,
   Minus,
   Plus,
   Maximize,
@@ -33,6 +34,7 @@ import {
   Eraser,
 } from 'lucide';
 import { example } from './example.ts';
+import { downloadScore, rehearsalLink, scoreUrl } from './remote.ts';
 import {
   parseScore,
   unpack,
@@ -52,6 +54,7 @@ createIcons({
     CircleHelp: CircleQuestionMark,
     Download,
     FolderOpen,
+    Link2,
     Minus,
     Plus,
     Maximize,
@@ -121,6 +124,8 @@ const sheet = new Sheet(el('sheet'), score, seekWritten);
 const modes = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-mix]'));
 const guide = el<HTMLDialogElement>('guide');
 const downloads = el<HTMLDialogElement>('downloads');
+const remote = el<HTMLDialogElement>('remote');
+const address = input('score-url');
 const android = /Android/i.test(navigator.userAgent);
 const editor = el<HTMLDialogElement>('loop-editor');
 let first = 1,
@@ -435,15 +440,82 @@ function load(next: Score) {
   practiceUI();
 }
 let importRequest = 0;
+let pending: AbortController | undefined;
+let currentUrl = '';
+function showScore(bytes: Uint8Array, name: string, url = '') {
+  load(parseScore(unpack(bytes), name));
+  currentUrl = url;
+  el('toast').hidden = true;
+}
+function urlStatus(message = '', error = false) {
+  el('url-status').classList.toggle('error', error);
+  setText('url-status', message);
+}
+function busy(controller?: AbortController) {
+  pending = controller;
+  address.readOnly = !!controller;
+  el<HTMLButtonElement>('submit-url').disabled = !!controller;
+  el<HTMLButtonElement>('copy-url').disabled = !!controller;
+}
+function closeRemote() {
+  pending?.abort();
+  busy();
+  remote.close();
+}
+function promptUrl(value: string) {
+  ++importRequest;
+  pause();
+  urlStatus();
+  address.value = value;
+  remote.showModal();
+  address.select();
+}
+async function openUrl() {
+  if (pending) return;
+  const controller = new AbortController();
+  const { signal } = controller;
+  busy(controller);
+  urlStatus('Pobieram partyturę…');
+  const timeout = window.setTimeout(() => controller.abort(), 30000);
+  try {
+    const url = scoreUrl(address.value);
+    const { bytes, name } = await downloadScore(url, signal);
+    signal.throwIfAborted();
+    showScore(bytes, name, url.href);
+    remote.close();
+  } catch (error) {
+    if (pending !== controller) return;
+    urlStatus(
+      signal.aborted
+        ? 'Serwer nie odpowiedział na czas. Spróbuj ponownie.'
+        : error instanceof Error
+          ? error.message
+          : 'Nie udało się otworzyć pliku.',
+      true,
+    );
+    address.focus();
+  } finally {
+    window.clearTimeout(timeout);
+    controller.abort();
+    if (pending === controller) busy();
+  }
+}
+click('open-url', () => promptUrl(currentUrl));
+click('cancel-url', closeRemote);
+remote.oncancel = closeRemote;
+address.oninput = () => urlStatus();
+el('url-form').onsubmit = (event) => {
+  event.preventDefault();
+  void openUrl();
+};
 async function openFile(file: File) {
+  if (remote.open) closeRemote();
   const token = ++importRequest;
   try {
     if (file.size > MAX_BYTES) throw new Error('Wybierz plik o rozmiarze do 16 MB.');
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (token !== importRequest) return;
-    const next = parseScore(unpack(bytes), file.name);
-    el('toast').hidden = true;
-    load(next);
+    showScore(bytes, file.name);
   } catch (error) {
     notify(error instanceof Error ? error.message : 'Nie udało się otworzyć pliku.');
   }
@@ -473,6 +545,23 @@ click('help', () => {
 });
 // The standalone HTML runs from disk and WebView2 blocks external navigation.
 if (location.protocol !== 'file:' && location.origin !== 'https://douczki.invalid') {
+  el('copy-url').hidden = false;
+  click('copy-url', async () => {
+    let link: string;
+    try {
+      link = rehearsalLink(location.href, scoreUrl(address.value));
+    } catch (error) {
+      urlStatus((error as Error).message, true);
+      address.focus();
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(link);
+      urlStatus('Skopiowano link do Douczek z adresem pliku. Udostępniaj tylko publiczne adresy.');
+    } catch {
+      urlStatus('Brak dostępu do schowka. Skopiuj link ręcznie: ' + link);
+    }
+  });
   el('download').hidden = false;
   click('download', () => {
     pause();
@@ -669,7 +758,16 @@ function volume(value: number) {
 input('volume').oninput = () => volume(+input('volume').value);
 click('mute', () => volume(+input('volume').value ? 0 : previous));
 document.addEventListener('keydown', (e) => {
-  if (guide.open || downloads.open || editor.open || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (
+    remote.open ||
+    guide.open ||
+    downloads.open ||
+    editor.open ||
+    e.altKey ||
+    e.ctrlKey ||
+    e.metaKey
+  )
+    return;
   if (e.key === 'Escape') {
     if (document.body.classList.contains('expanded')) expand();
     hidePanel();
@@ -719,4 +817,10 @@ if (document.querySelector('meta[name=local-score]')) {
       if (token === importRequest) await openFile(new File([blob], 'Utwór.mscz'));
     })
     .catch(() => notify('Nie udało się otworzyć lokalnego utworu.'));
+} else {
+  const url = new URLSearchParams(location.search).get('url');
+  if (url !== null) {
+    promptUrl(url);
+    void openUrl();
+  }
 }
