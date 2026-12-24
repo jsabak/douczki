@@ -129,8 +129,20 @@ try {
     files.every((url) => url.startsWith('https://douczki.invalid/') || url.startsWith('data:')),
   ).toBe(true);
   expect(await readdir(folder)).toEqual(['Douczki.exe']);
+  const url = 'https://scores.example/test.mscx';
+  await page.route(url, (route) =>
+    route.fulfill({
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      body: example.replace('Poranek', 'Próba z linku'),
+    }),
+  );
+  await page.locator('#open-url').click();
+  await expect(page.locator('#copy-url')).toBeHidden();
+  await page.locator('#score-url').fill(url);
+  await page.locator('#submit-url').click();
+  await expect(page.locator('#title')).toHaveText('Próba z linku');
   console.log(
-    'PASS: standalone EXE, offline resources, score import, repeats, loop, piano and synthetic microphone',
+    'PASS: standalone EXE, offline resources, local and HTTPS imports, repeats, loop, piano and synthetic microphone',
   );
 } finally {
   await browser?.close();

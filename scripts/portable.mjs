@@ -51,7 +51,7 @@ export async function portablePage() {
   const policy =
     "default-src 'none'; script-src 'sha256-" +
     hash +
-    "'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src data:; base-uri 'none'; form-action 'none'";
+    "'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src data: https:; base-uri 'none'; form-action 'none'";
   html = html
     .replace(
       '<head>',

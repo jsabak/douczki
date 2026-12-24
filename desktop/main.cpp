@@ -68,7 +68,7 @@ HRESULT respond(ICoreWebView2WebResourceRequestedEventArgs* args, const BYTE* da
     const auto headers = std::wstring(L"Content-Type: ") + type +
         L"\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n"
         L"Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; "
-        L"frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:";
+        L"frame-ancestors 'none'; connect-src 'self' https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:";
     ComPtr<ICoreWebView2WebResourceResponse> response;
     const HRESULT result = environment->CreateWebResourceResponse(
         stream.Get(), data ? 200 : 404, data ? L"OK" : L"Not Found", headers.c_str(), &response);
@@ -113,7 +113,7 @@ HRESULT configure(ICoreWebView2* view) {
         settings->put_IsStatusBarEnabled(FALSE);
     }
     EventRegistrationToken token{};
-    if (FAILED(view->AddWebResourceRequestedFilter(L"*", COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL)) ||
+    if (FAILED(view->AddWebResourceRequestedFilter(L"https://douczki.invalid/*", COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL)) ||
         FAILED(view->add_WebResourceRequested(
             Callback<ICoreWebView2WebResourceRequestedEventHandler>(request).Get(), &token))) return E_FAIL;
     view->add_NavigationStarting(Callback<ICoreWebView2NavigationStartingEventHandler>(

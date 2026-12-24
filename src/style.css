@@ -127,11 +127,13 @@ header {
   font-size: 14px;
 }
 #help,
+#open-url,
 #download {
   color: #504e66;
   padding: 10px 12px;
 }
 #help svg,
+#open-url svg,
 #download svg {
   width: 18px;
 }
@@ -251,7 +253,8 @@ h1 {
   font-weight: 730;
   flex: 1;
 }
-.loop-fields input {
+.loop-fields input,
+#score-url {
   display: block;
   margin-top: 6px;
   border: 1px solid #c9c6d9;
@@ -815,6 +818,29 @@ input[type='range']::-moz-range-thumb {
 #mute {
   flex: none;
 }
+#remote {
+  width: 490px;
+}
+#remote label {
+  display: block;
+  margin-top: 20px;
+  font-size: 14px;
+  font-weight: 730;
+}
+#score-url {
+  cursor: text;
+  font-size: 16px;
+}
+#copy-url,
+#url-status {
+  color: var(--deep);
+}
+#url-status {
+  overflow-wrap: anywhere;
+}
+#url-status.error {
+  color: #b22c41;
+}
 dialog {
   max-width: min(550px, 92vw);
   max-height: 88dvh;
@@ -1139,6 +1165,13 @@ dialog .primary {
     z-index: 6;
   }
 }
+@media (max-width: 820px) {
+  #help span,
+  #download span,
+  #open-url span {
+    display: none;
+  }
+}
 @media (max-width: 620px) {
   #fragment {
     height: 33px;
@@ -1171,13 +1204,10 @@ dialog .primary {
   .actions {
     gap: 4px;
   }
-  #help span,
-  #download span {
-    display: none;
-  }
   #help,
+  #open-url,
   #download {
-    padding: 9px;
+    padding: 8px;
   }
   #open {
     font-size: 13px;
@@ -1260,6 +1290,19 @@ dialog .primary {
   }
 }
 @media (max-width: 420px) {
+  #remote {
+    padding: 18px;
+  }
+  #remote .loop-actions {
+    gap: 12px;
+    font-size: 13px;
+  }
+  #remote .primary {
+    padding-inline: 12px;
+  }
+  #open svg {
+    display: none;
+  }
   .toolbar h1 {
     font-size: 20px;
     letter-spacing: -0.7px;
@@ -1272,7 +1315,7 @@ dialog .primary {
   }
 }
 @media (max-width: 380px) {
-  #open svg {
+  .brand img {
     display: none;
   }
   #downloads,

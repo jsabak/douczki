@@ -78,6 +78,94 @@ ${notes.map((midi) => '<Chord><durationType>quarter</durationType><Note><pitch>'
 </voice></Measure></Staff>`,
 ).join('')}</Score></museScore>`;
 
+const online = 'https://scores.example/';
+const cors = { 'Access-Control-Allow-Origin': '*' };
+
+test('open a score URL, copy a rehearsal link and follow it without autoplay or credentials', async ({
+  page,
+  context,
+}) => {
+  const file = online + 'Pie%C5%9B%C5%84.mscz?v=1+2&part=a%2Bb';
+  const requests: string[] = [];
+  await page.addInitScript(() => {
+    let copied = '';
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (value: string) => {
+          copied = value;
+        },
+        readText: async () => copied,
+      },
+    });
+  });
+  await context.addCookies([
+    { url: online, name: 'test', value: 'private', sameSite: 'None', secure: true },
+  ]);
+  await page.route(online + '**', async (route) => {
+    const request = route.request();
+    requests.push(request.url());
+    const headers = await request.allHeaders();
+    expect(headers.cookie).toBeUndefined();
+    expect(headers.referer).toBeUndefined();
+    await route.fulfill({
+      headers: cors,
+      body: Buffer.from(zipSync({ 'score.mscx': strToU8(score(2)) })),
+    });
+  });
+  await page.goto('/?unrelated=test');
+  await page.locator('#open-url').click();
+  await page.locator('#score-url').fill(file);
+  await page.locator('#score-url').press('Enter');
+  await expect(page.locator('#title')).toHaveText('Próba głosu');
+  await page.locator('#open-url').click();
+  await page.locator('#copy-url').click();
+  await expect(page.locator('#url-status')).toContainText('Skopiowano');
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(new URL(link).searchParams.get('url')).toBe(file);
+  await page.goto(link);
+  await expect(page.locator('#title')).toHaveText('Próba głosu');
+  await expect(page.locator('#remote')).toBeHidden();
+  await expect(page.locator('#parts button')).toHaveCount(2);
+  expect(await position(page)).toBe(0);
+  expect(requests).toEqual([file, file]);
+});
+
+test('failed startup links allow retry, cancellation and local import on a small screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.route(online + 'missing', (route) => route.fulfill({ status: 404, headers: cors }));
+  await page.route(online + 'share', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<html>login</html>', headers: cors }),
+  );
+  await page.route(online + 'blocked', (route) => route.abort());
+  await page.goto('/?url=' + encodeURIComponent(online + 'missing'));
+  const input = page.locator('#score-url');
+  const status = page.locator('#url-status');
+  await expect(status).toContainText('404');
+  for (const [url, message] of [
+    ['file:///path', 'HTTPS'],
+    [online + 'share', 'bezpośredni'],
+    [online + 'blocked', 'CORS'],
+  ]) {
+    await input.fill(url);
+    await page.locator('#submit-url').click();
+    await expect(status).toContainText(message);
+  }
+  await expect(page.locator('#title')).toHaveText('Poranek');
+  await page.route(online + 'slow', async (route) => {
+    await page.waitForSelector('#remote', { state: 'hidden' });
+    await route.fulfill({ headers: cors, body: score(1) });
+  });
+  await input.fill(online + 'slow');
+  await Promise.all([page.waitForRequest(online + 'slow'), input.press('Enter')]);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#remote')).toBeHidden();
+  await expect(page.locator('#open-url')).toBeInViewport({ ratio: 1 });
+  await open(page, score(3).replace('Próba głosu', 'Lokalny'));
+  await expect(page.locator('#title')).toHaveText('Lokalny');
+});
+
 async function open(page: Page, xml: string, zip = true) {
   const bytes = strToU8(xml);
   await page.locator('#file').setInputFiles({

@@ -8,6 +8,18 @@ Douczki pomagają chórzystom ćwiczyć swoje partie z plików MuseScore. Aplika
 
 **[Paczki dla Windows i macOS](https://github.com/jsabak/douczki/releases)** · **[Jak przygotować wydanie](docs/RELEASES.md)**
 
+## Open a score from a link
+
+Choose **Otwórz z linku** and paste a direct HTTPS URL for a public MuseScore file. In the web edition, use **Kopiuj link do próby** to copy a link that opens the score on arrival. To generate the same link in another application, encode the complete file URL once.
+
+```js
+const app = new URL('https://douczki.pages.dev/');
+app.searchParams.set('url', 'https://choir.example/score.mscz?part=1&rev=3');
+console.log(app.href);
+```
+
+Replace the example address with a public file. A cross-origin file host must allow the browser to read the response. For public scores, send `Access-Control-Allow-Origin: *` on the file response and any redirects. Use a direct download instead of a preview or login page. Keep secrets out of links. The page URL can appear in history and server logs. To keep the address private, download the file and use **Otwórz utwór**. See [DR-015](docs/dr/DR-015-score-links.md).
+
 ## Build all distributions
 
 On a Windows x64 desktop with the tools below, run `npm ci` once and **`npm run release`** for a checked release. The command builds the website once, verifies the web and offline editions, then builds and tests the Windows application. Use `npm run release:portable` on a Mac or Linux to build and check the first three files.

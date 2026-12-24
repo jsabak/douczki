@@ -139,7 +139,7 @@ for i, title in enumerate(titles[1:], 2):
 finish(y)
 
 y = page(2)
-y = body(sub(y, sections[2][0]), sections[2][1])
+y = body(sub(y, sections[2][0]), sections[2][1], 11.2, 8)
 # The first bar represents the selected voice in each of the three mixes.
 box(X, y-81, D, 75)
 for i, (name, levels) in enumerate([
@@ -150,7 +150,7 @@ for i, (name, levels) in enumerate([
     for j, volume in enumerate(levels):
         box(cx-19+j*10, y-48, 6, 2+24*volume, accent if j==0 else "#9383C7", 2)
     label(cx, y-68, name, 10, "Bold", ink, "center")
-y = body(sub(y-100, sections[3][0]), sections[3][1])
+y = body(sub(y-100, sections[3][0]), sections[3][1], 11.2, 8)
 finish(y)
 
 y = page(3)
