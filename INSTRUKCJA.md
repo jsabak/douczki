@@ -26,7 +26,7 @@ Otwórz [Douczki](http://127.0.0.1:4173/) w przeglądarce. Pozostaw okno serwera
 
 ## Jak przygotować swoją partię
 
-1. Kliknij **Otwórz utwór** i wybierz plik MuseScore z rozszerzeniem `.mscz` lub `.mscx`. Możesz też przeciągnąć plik na stronę. Na początek wystarczy wbudowany „Poranek”.
+1. Kliknij **Otwórz utwór** i wybierz plik MuseScore (`.mscz` lub `.mscx`). Możesz też przeciągnąć plik na stronę lub zacząć od wbudowanego „Poranka”. Masz adres pliku? Wybierz **Otwórz z linku** (ikona łańcucha) i wklej bezpośredni adres HTTPS. Jeśli serwer blokuje dostęp, pobierz plik na urządzenie. W wersji WWW przycisk **Kopiuj link do próby** tworzy adres Douczek, który od razu otwiera tę partyturę. Udostępniaj tylko publiczne adresy.
 2. W sekcji **Twój głos** wybierz swoją partię. Na telefonie otwórz ustawienia przyciskiem pod nutami, a po wyborze zamknij je krzyżykiem.
 3. Zacznij od **Tylko mój głos**. Usłyszysz na pianinie samą melodię swojej partii. Kliknij trójkąt na dole ekranu, aby rozpocząć. Fioletowy znacznik pokazuje aktualne miejsce.
 4. Przesuń suwak **Tempo** w lewo, jeżeli trudno Ci nadążyć. Możesz to robić w czasie śpiewania. Kliknięcie liczby BPM przywraca tempo początkowe.
